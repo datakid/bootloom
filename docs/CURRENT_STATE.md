@@ -1,9 +1,19 @@
-# Bootloom 0.1.0 Alpha — web prototype
+# Current state · 0.1.0-alpha.1 source
 
-This repository contains an interactive browser prototype, not a native release. Run `npm ci`, `npm run dev`; validate with `npx tsc --noEmit` and `npm run build`. Serve dist at the site root, including public assets. No application server or account is needed.
+**Verification: not run.** Authoring environment has file tools but no Rust toolchain, native window system or physical device test lab. No Cargo.lock was fabricated. First owner: complete G0 in [PLAN.md](PLAN.md). Do not call this a passing build or mark Phase 1 done yet.
 
-- React/Vite and Tailwind provide the UI. Lucide React provides UI icons; Fontsource packages supply local Inter, JetBrains Mono and Space Grotesk. Licenses are in public/assets. Source marks are in assets/brand. hash-wasm provides incremental SHA-256.
-- src/model.ts contains sample metadata, profile schema helpers, limited header recognition, local hashing and export helpers. src/App.tsx implements the browser workspace, src/Art.tsx the interface art. Data lives in this browser's localStorage (bl.*). No binary image data is retained. Profile JSON can include account names; do not include passwords. Reset removes prototype state from this browser.
-- Real: file selection and drag/drop in Add image, hashing, supplied reference comparison, header checks, metadata search/filter, profiles and manifest exports. Catalog links open publisher sites. Sample verification states are illustrative only. Header recognition is not a bootability or OS check. A matching user-supplied hash alone does not establish publisher authenticity.
-- Simulated: device inventory, sample images, eject, storage, boot and persistence. XML is a partial preview, not a valid deployment artifact. No Rust, USB enumeration, native engine integration, QEMU, or media provisioning. No hardware or performance claims.
-- Next: independent native Rust read-only exploration, profile schema and compatibility tests, virtual disk validation, and upstream integration and license review. Check name availability before release.
+## Implemented in source
+
+- `crates/core/src/lib.rs`: regular file checks, cancellable bounded-memory SHA-256 stream with progress, optional reference comparison, modification checks and header hints.
+- `crates/core/src/devices.rs`, `inventory.ps1`: OS inventories → shared serde tree → system-first classification. Linux needs modern lsblk. Windows uses read-only Storage queries. No invented sample devices or fallback inventory.
+- `crates/core/src/disk.rs`: read/seek backend, bounded sectors and basic primary MBR parsing, shared by memory fixtures and flat files.
+- `crates/desktop/src/main.rs`, `jobs.rs`: egui/wgpu, upstream PNG, prototype palette, device size strips, image picker and drop queue, progress, cancellation, duplicate digests, theme persistence and session events. Framework fonts, not the prototype's font stack.
+- `crates/cli/src/main.rs`: schema-1 JSON contract. `crates/*/tests`: generated fixtures and subprocess tests. `.github/workflows/native.yml`: independent source and native build jobs, no publishing.
+
+## Experimental and open
+
+Provider compatibility, rendering, scaling, accessibility, performance and cancellation latency need evidence. Inventory commands have no built-in timeout or output cap yet. A stale snapshot is possible until Refresh. Inventory errors may be generic. Missing transport is not evidence a disk is internal. Child rows are not always partitions. Windows inventory does not resolve filesystem types. No hostile-path guarantee. No GPT validation. GUI history uses basenames; identical names need stronger differentiation. No persisted catalog or migration. Never infer physical write eligibility.
+
+## Context
+
+Prototype baseline: https://github.com/datakid/bootloom/tree/84edd4781f64b069c1c9f71b22c1225492739d61 . Its browser storage (`bl.*`), profile demos and simulated operations remain separate. This tree contains only native sources and documentation, including the original design text. No public deployment or release URL.
