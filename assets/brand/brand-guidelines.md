@@ -1,0 +1,2 @@
+# Bootloom — One drive. Every setup.
+Use Space Grotesk SemiBold, -3% tracking. Reserve 25% of the symbol width on each side. Minimum size: 16px symbol, 112px lockup. Use favicon.svg below 25px. Teal #38D9C5, indigo #8C9EFF, frost #F1F5F9, carbon #10151D.
