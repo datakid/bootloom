@@ -23,12 +23,16 @@ Downloads for Windows x64 and Linux x64 are on the Releases page. The Linux buil
 - Copies an inspected image to a folder: writes a `.bootloom-part` file, syncs, reads it back, compares the digest, then renames. It does not overwrite a file of the same name, and removes the partial file on failure or cancel.
 - Parses primary MBR tables in flat disk images (CLI).
 
-## Setup profiles (CLI, experimental)
+## Setup profiles (experimental)
 
 A profile file is JSON with `schema` 1 and a list of profiles; see [examples/profiles.json](examples/profiles.json). A profile may set `architecture` (`amd64` default, or `arm64`), `computer_name`, `ui_language`, `locale`, `keyboard` and `time_zone` (a Windows time zone name), and may `extends` another profile. Unknown fields are rejected, so passwords and keys cannot be stored. Cycles, missing parents and duplicate names are refused.
 
+In the app, the **Profiles** page creates, renames, deletes and previews profiles; inherited values show as hints. Changes apply after **Save**, to `profiles.json` in the Bootloom data folder. The **Drive** page attaches a saved profile to an ISO or WIM and detaches templates. Choose Windows images only: the app cannot tell what an ISO contains.
+
+The command line does the same with any profile file:
+
 - `answer` prints the Windows answer file for a profile.
-- `attach` writes it to `ventoy/script/bootloom-<name>.xml` and adds it to that image's `auto_install` templates, keeping your existing ones. It does not overwrite a different file.
+- `attach` writes it to `ventoy/script/bootloom-<name>.xml` and adds it to that image's `auto_install` templates, keeping your existing ones. Attaching an edited profile again replaces that file and keeps the old one as `.bak-N`.
 - `detach` removes a template from an image; the XML file stays on the drive.
 
 The answer files contain no disk, account or product-key settings, so Windows Setup still asks for those. A `ui_language` must be present in the ISO. **No answer file from Bootloom has been tested in Windows Setup yet.** Try it in a virtual machine first.
@@ -40,7 +44,7 @@ The answer files contain no disk, account or product-key settings, so Windows Se
 - No proof that an image boots or comes from its publisher. A matching digest is only as good as its reference.
 - The read-back can be served from the OS cache; eject the drive safely and recheck if it matters.
 - FAT32 volumes cannot hold files of 4 GiB or more.
-- No profile editor in the desktop app, and no downloads. Without **Remember images**, history lasts for the session.
+- No downloads. Without **Remember images**, history lasts for the session.
 - "Missing or changed" compares only file type and size; use **Verify** to compare contents.
 
 ## CLI

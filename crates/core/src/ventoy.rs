@@ -13,6 +13,7 @@ pub struct Image {
     pub path: String,
     pub bytes: u64,
     pub alias: Option<String>,
+    pub templates: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -73,6 +74,7 @@ fn walk(dir: &Path, prefix: &str, depth: u8, drive: &mut Drive) -> Result<(), Er
                 path,
                 bytes: entry.metadata()?.len(),
                 alias: None,
+                templates: Vec::new(),
             });
         }
     }
@@ -117,13 +119,15 @@ pub fn scan(root: &Path) -> Result<Drive, Error> {
                     .push(format!("{key} points to a missing file: {image}"));
             }
             if key.starts_with("auto_install") {
-                let templates = match item.get("template") {
+                let templates: Vec<&str> = match item.get("template") {
                     Some(Value::Array(items)) => items.iter().filter_map(Value::as_str).collect(),
-                    other => other
-                        .and_then(Value::as_str)
-                        .into_iter()
-                        .collect::<Vec<_>>(),
+                    other => other.and_then(Value::as_str).into_iter().collect(),
                 };
+                if key == "auto_install" {
+                    if let Some(found) = drive.images.iter_mut().find(|i| i.path == image) {
+                        found.templates = templates.iter().map(|t| t.to_string()).collect();
+                    }
+                }
                 for template in templates {
                     if !root.join(template.trim_start_matches('/')).is_file() {
                         drive

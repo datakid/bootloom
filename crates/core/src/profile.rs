@@ -8,7 +8,7 @@ use std::path::Path;
 const SCHEMA: u32 = 1;
 const LIMIT: u64 = 256 * 1024;
 
-#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Profile {
     pub name: String,
@@ -21,7 +21,7 @@ pub struct Profile {
     pub time_zone: Option<String>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Set {
     pub schema: u32,
@@ -81,6 +81,15 @@ fn check(profile: &Profile) -> Result<(), Error> {
     Ok(())
 }
 
+impl Default for Set {
+    fn default() -> Self {
+        Self {
+            schema: SCHEMA,
+            profiles: Vec::new(),
+        }
+    }
+}
+
 impl Set {
     pub fn load(file: &Path) -> Result<Self, Error> {
         let mut raw = Vec::new();
@@ -91,20 +100,73 @@ impl Set {
             return Err(bad("file is over 256 KiB".into()));
         }
         let set: Self = serde_json::from_slice(&raw).map_err(|e| bad(e.to_string()))?;
-        if set.schema != SCHEMA {
-            return Err(bad(format!("unsupported schema {}", set.schema)));
+        set.validate()?;
+        Ok(set)
+    }
+
+    pub fn validate(&self) -> Result<(), Error> {
+        if self.schema != SCHEMA {
+            return Err(bad(format!("unsupported schema {}", self.schema)));
         }
         let mut names = HashSet::new();
-        for profile in &set.profiles {
+        for profile in &self.profiles {
             check(profile)?;
             if !names.insert(profile.name.to_ascii_lowercase()) {
                 return Err(bad(format!("duplicate name {}", profile.name)));
             }
         }
-        for profile in &set.profiles {
-            set.resolve(&profile.name)?;
+        for profile in &self.profiles {
+            self.resolve(&profile.name)?;
         }
-        Ok(set)
+        Ok(())
+    }
+
+    pub fn save(&self, file: &Path) -> Result<(), Error> {
+        self.validate()?;
+        let data = serde_json::to_vec_pretty(self).map_err(|e| bad(e.to_string()))?;
+        if data.len() as u64 > LIMIT {
+            return Err(bad("file would be over 256 KiB".into()));
+        }
+        let partial = file.with_extension("json.part");
+        let _ = fs::remove_file(&partial);
+        write_new(&partial, &data)?;
+        fs::rename(partial, file)?;
+        Ok(())
+    }
+
+    pub fn rename(&mut self, old: &str, new: &str) -> Result<(), Error> {
+        if self
+            .profiles
+            .iter()
+            .any(|p| p.name != old && p.name.eq_ignore_ascii_case(new))
+        {
+            return Err(bad(format!("duplicate name {new}")));
+        }
+        check(&Profile {
+            name: new.into(),
+            ..Profile::default()
+        })?;
+        for p in &mut self.profiles {
+            if p.name == old {
+                p.name = new.into();
+            }
+            if p.extends.as_deref() == Some(old) {
+                p.extends = Some(new.into());
+            }
+        }
+        Ok(())
+    }
+
+    pub fn remove(&mut self, name: &str) -> Result<(), Error> {
+        if let Some(child) = self
+            .profiles
+            .iter()
+            .find(|p| p.extends.as_deref() == Some(name))
+        {
+            return Err(bad(format!("{} extends {name}", child.name)));
+        }
+        self.profiles.retain(|p| p.name != name);
+        Ok(())
     }
 
     pub fn resolve(&self, name: &str) -> Result<Profile, Error> {
@@ -200,6 +262,13 @@ pub fn windows_answer(p: &Profile) -> Result<String, Error> {
     Ok(xml + "</unattend>\n")
 }
 
+fn write_new(file: &Path, data: &[u8]) -> Result<(), Error> {
+    let mut output = OpenOptions::new().write(true).create_new(true).open(file)?;
+    output.write_all(data)?;
+    output.sync_all()?;
+    Ok(())
+}
+
 pub fn attach(drive: &Path, image: &str, profile: &Profile) -> Result<String, Error> {
     let xml = windows_answer(profile)?;
     ventoy::require(drive, image)?;
@@ -207,21 +276,25 @@ pub fn attach(drive: &Path, image: &str, profile: &Profile) -> Result<String, Er
     fs::create_dir_all(&folder)?;
     let name = format!("bootloom-{}.xml", profile.name);
     let file = folder.join(&name);
-    let created = file.symlink_metadata().is_err();
-    if !created {
-        if fs::read(&file)? != xml.as_bytes() {
-            return Err(bad(format!(
-                "ventoy/script/{name} exists with other content; rename the profile or remove the file"
-            )));
+    let old = file
+        .symlink_metadata()
+        .is_ok()
+        .then(|| fs::read(&file))
+        .transpose()?;
+    if old.as_deref() != Some(xml.as_bytes()) {
+        if let Some(old) = &old {
+            let backup = (1..1000)
+                .map(|n| folder.join(format!("{name}.bak-{n}")))
+                .find(|p| p.symlink_metadata().is_err())
+                .ok_or_else(|| bad(format!("too many backups of {name}")))?;
+            write_new(&backup, old)?;
         }
-    } else {
-        let mut output = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&file)?;
-        output.write_all(xml.as_bytes())?;
-        output.sync_all()?;
+        let partial = folder.join(format!("{name}.part"));
+        let _ = fs::remove_file(&partial);
+        write_new(&partial, xml.as_bytes())?;
+        fs::rename(partial, &file)?;
     }
+    let created = old.is_none();
     let path = format!("/ventoy/script/{name}");
     if let Err(e) = ventoy::set_template(drive, image, &path, true) {
         if created {

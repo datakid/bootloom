@@ -2,6 +2,7 @@
 
 mod drive;
 mod jobs;
+mod profiles;
 mod saved;
 
 use bootloom_core::{devices::Node, reference};
@@ -11,7 +12,14 @@ use jobs::{Job, Jobs};
 const ICON: &[u8] = include_bytes!("../../../assets/brand/png/256.png");
 const MINT: Color32 = Color32::from_rgb(56, 217, 197);
 const IRIS: Color32 = Color32::from_rgb(140, 158, 255);
-const PAGES: [&str; 5] = ["Devices", "Image library", "Drive", "Activity", "Settings"];
+const PAGES: [&str; 6] = [
+    "Devices",
+    "Image library",
+    "Drive",
+    "Profiles",
+    "Activity",
+    "Settings",
+];
 
 fn main() -> eframe::Result {
     let icon = eframe::icon_data::from_png_bytes(ICON).expect("embedded Bootloom icon");
@@ -33,6 +41,7 @@ struct App {
     jobs: Jobs,
     saved: saved::Saved,
     drive: drive::Panel,
+    profiles: profiles::Editor,
     logo: egui::TextureHandle,
     page: usize,
     theme: ThemePreference,
@@ -68,6 +77,7 @@ impl App {
             jobs,
             saved,
             drive: Default::default(),
+            profiles: profiles::Editor::load(),
             logo,
             page: 0,
             theme,
@@ -301,6 +311,11 @@ impl eframe::App for App {
 
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.jobs.poll(ctx);
+        if ctx.input(|i| i.viewport().close_requested()) && self.profiles.dirty() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.page = 3;
+            self.profiles.error = Some("Save or revert your profiles before closing.".into());
+        }
         for (path, report) in std::mem::take(&mut self.jobs.fresh) {
             self.saved.add(&path, &report);
         }
@@ -360,8 +375,9 @@ impl eframe::App for App {
                 .show(ui, |ui| match self.page {
                     0 => self.devices(ui),
                     1 => self.images(ui),
-                    2 => self.drive.show(ui),
-                    3 => {
+                    2 => self.drive.show(ui, &self.profiles.saved),
+                    3 => self.profiles.show(ui),
+                    4 => {
                         for event in &self.jobs.events {
                             ui.label(event);
                         }
