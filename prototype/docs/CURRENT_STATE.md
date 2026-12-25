@@ -1,9 +1,0 @@
-# Bootloom 0.1.0 Alpha — web prototype
-
-This repository contains an interactive browser prototype, not a native release. Run `npm ci`, `npm run dev`; validate with `npx tsc --noEmit` and `npm run build`. Serve dist at the site root, including public assets. No application server or account is needed.
-
-- React/Vite and Tailwind provide the UI. Lucide React provides UI icons; Fontsource packages supply local Inter, JetBrains Mono and Space Grotesk. Licenses are in public/assets. Source marks are in assets/brand. hash-wasm provides incremental SHA-256.
-- src/model.ts contains sample metadata, profile schema helpers, limited header recognition, local hashing and export helpers. src/App.tsx implements the browser workspace, src/Art.tsx the interface art. Data lives in this browser's localStorage (bl.*). No binary image data is retained. Profile JSON can include account names; do not include passwords. Reset removes prototype state from this browser.
-- Real: file selection and drag/drop in Add image, hashing, supplied reference comparison, header checks, metadata search/filter, profiles and manifest exports. Catalog links open publisher sites. Sample verification states are illustrative only. Header recognition is not a bootability or OS check. A matching user-supplied hash alone does not establish publisher authenticity.
-- Simulated: device inventory, sample images, eject, storage, boot and persistence. XML is a partial preview, not a valid deployment artifact. No Rust, USB enumeration, native engine integration, QEMU, or media provisioning. No hardware or performance claims.
-- Next: independent native Rust read-only exploration, profile schema and compatibility tests, virtual disk validation, and upstream integration and license review. Check name availability before release.
