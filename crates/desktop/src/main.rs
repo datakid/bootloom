@@ -40,7 +40,9 @@ struct App {
 impl App {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let ctx = &cc.egui_ctx;
-        let rgba = image::load_from_memory(ICON).expect("embedded logo").into_rgba8();
+        let rgba = image::load_from_memory(ICON)
+            .expect("embedded logo")
+            .into_rgba8();
         let logo = ctx.load_texture(
             "bootloom",
             egui::ColorImage::from_rgba_unmultiplied([256, 256], &rgba),
@@ -88,14 +90,21 @@ impl App {
                 self.notice = "Queue full. Remaining files skipped.".into();
                 break;
             }
-            self.jobs.enqueue(Job { path, expected: expected.clone() });
+            self.jobs.enqueue(Job {
+                path,
+                expected: expected.clone(),
+                folder: None,
+            });
             self.digest.clear();
         }
     }
 
     fn devices(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            if ui.add_enabled(!self.jobs.scanning(), egui::Button::new("Refresh")).clicked() {
+            if ui
+                .add_enabled(!self.jobs.scanning(), egui::Button::new("Refresh"))
+                .clicked()
+            {
                 self.jobs.refresh(ui.ctx());
             }
             ui.label("Snapshot only. Classification is not permission to write.");
@@ -111,7 +120,11 @@ impl App {
             let disk = &device.disk;
             ui.group(|ui| {
                 ui.set_min_width(ui.available_width());
-                ui.heading(format!("{}    {}", disk.name, disk.model.as_deref().unwrap_or("")));
+                ui.heading(format!(
+                    "{}    {}",
+                    disk.name,
+                    disk.model.as_deref().unwrap_or("")
+                ));
                 ui.label(format!(
                     "{:?}    /    {}    /    {}    /    {} partitions",
                     device.class,
@@ -119,15 +132,23 @@ impl App {
                     size(disk.size),
                     disk.children.len()
                 ));
-                let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 10.0), egui::Sense::hover());
-                ui.painter().rect_filled(rect, 3.0, ui.visuals().faint_bg_color);
+                let (rect, _) = ui.allocate_exact_size(
+                    egui::vec2(ui.available_width(), 10.0),
+                    egui::Sense::hover(),
+                );
+                ui.painter()
+                    .rect_filled(rect, 3.0, ui.visuals().faint_bg_color);
                 let mut x = rect.left();
                 for (i, p) in disk.children.iter().enumerate() {
                     let width = rect.width() * (p.size as f64 / disk.size.max(1) as f64) as f32;
                     let end = (x + width).min(rect.right());
                     if end > x {
                         let segment = egui::Rect::from_x_y_ranges(x..=end, rect.y_range());
-                        ui.painter().rect_filled(segment, 2.0, if i % 2 == 0 { MINT } else { IRIS });
+                        ui.painter().rect_filled(
+                            segment,
+                            2.0,
+                            if i % 2 == 0 { MINT } else { IRIS },
+                        );
                     }
                     x = end;
                     partition(ui, p);
@@ -138,10 +159,16 @@ impl App {
     }
 
     fn images(&mut self, ui: &mut egui::Ui) {
-        ui.label("Drop local images here or browse. Files are read in place, never mounted.");
+        ui.label("Drop local images here or browse. Copy verified images to a Ventoy drive to boot them.");
         ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut self.digest).hint_text("Optional reference SHA-256").desired_width(310.0));
-            let button = egui::Button::new(RichText::new("+  Add image").strong().color(Color32::BLACK)).fill(MINT);
+            ui.add(
+                egui::TextEdit::singleline(&mut self.digest)
+                    .hint_text("Optional reference SHA-256")
+                    .desired_width(310.0),
+            );
+            let button =
+                egui::Button::new(RichText::new("+  Add image").strong().color(Color32::BLACK))
+                    .fill(MINT);
             if ui.add(button).clicked() {
                 if let Some(paths) = rfd::FileDialog::new().pick_files() {
                     self.add(paths);
@@ -158,7 +185,11 @@ impl App {
                 self.jobs.cancel();
             }
         }
-        if !self.jobs.pending.is_empty() && ui.button(format!("Clear queue ({})", self.jobs.pending.len())).clicked() {
+        if !self.jobs.pending.is_empty()
+            && ui
+                .button(format!("Clear queue ({})", self.jobs.pending.len()))
+                .clicked()
+        {
             self.jobs.pending.clear();
         }
         if let Some(last) = self.jobs.events.front() {
@@ -168,16 +199,24 @@ impl App {
         ui.add(egui::TextEdit::singleline(&mut self.filter).hint_text("Search name or digest"));
         ui.small("Session history • Header signatures do not establish bootability or publisher authenticity.");
         let query = self.filter.to_lowercase();
-        for (name, report) in &self.jobs.history {
+        let mut copy = None;
+        for (path, report) in &self.jobs.history {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
             if !name.to_lowercase().contains(&query) && !report.sha256.contains(&query) {
                 continue;
             }
             ui.group(|ui| {
                 ui.set_min_width(ui.available_width());
-                ui.heading(name);
-                ui.label(format!("{}    /    {} bytes", size(report.bytes), report.bytes));
+                ui.heading(&*name);
+                ui.label(format!(
+                    "{}    /    {} bytes",
+                    size(report.bytes),
+                    report.bytes
+                ));
                 match report.matches_reference {
-                    Some(false) => ui.colored_label(ui.visuals().error_fg_color, "SHA-256 mismatch"),
+                    Some(false) => {
+                        ui.colored_label(ui.visuals().error_fg_color, "SHA-256 mismatch")
+                    }
                     Some(true) => ui.strong("SHA-256 matches supplied reference"),
                     None => ui.label("SHA-256 • No reference supplied"),
                 };
@@ -185,25 +224,56 @@ impl App {
                 if ui.button("Copy digest").clicked() {
                     ui.ctx().copy_text(report.sha256.clone());
                 }
+                if report.matches_reference != Some(false) && ui.button("Copy to drive…").clicked()
+                {
+                    if let Some(to) = rfd::FileDialog::new().pick_folder() {
+                        copy = Some(Job {
+                            path: path.clone(),
+                            expected: Some(report.sha256.clone()),
+                            folder: Some(to),
+                        });
+                    }
+                }
                 if let Some(label) = &report.iso_volume {
                     ui.label(format!("ISO 9660 • {label}"));
                 }
-                for (present, label) in [(report.udf_marker, "UDF"), (report.el_torito_header, "El Torito"), (report.gpt_signature, "GPT"), (report.mbr_signature, "55 AA")] {
+                for (present, label) in [
+                    (report.udf_marker, "UDF"),
+                    (report.el_torito_header, "El Torito"),
+                    (report.gpt_signature, "GPT"),
+                    (report.mbr_signature, "55 AA"),
+                ] {
                     if present {
                         ui.label(format!("{label} signature"));
                     }
                 }
-                if self.jobs.history.iter().filter(|(_, r)| r.sha256 == report.sha256).count() > 1 {
+                if self
+                    .jobs
+                    .history
+                    .iter()
+                    .filter(|(_, r)| r.sha256 == report.sha256)
+                    .count()
+                    > 1
+                {
                     ui.strong("Duplicate digest in session");
                 }
             });
+        }
+        if let Some(job) = copy {
+            self.jobs.enqueue(job);
         }
     }
 }
 
 fn partition(ui: &mut egui::Ui, p: &Node) {
     let mounts: Vec<_> = p.mountpoints.iter().flatten().flatten().cloned().collect();
-    ui.monospace(format!("{}    {}    {}    {}", p.name, size(p.size), p.fstype.as_deref().unwrap_or(""), mounts.join(", ")));
+    ui.monospace(format!(
+        "{}    {}    {}    {}",
+        p.name,
+        size(p.size),
+        p.fstype.as_deref().unwrap_or(""),
+        mounts.join(", ")
+    ));
 }
 
 fn size(bytes: u64) -> String {
@@ -217,7 +287,13 @@ impl eframe::App for App {
 
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.jobs.poll(ctx);
-        let dropped: Vec<_> = ctx.input(|i| i.raw.dropped_files.iter().filter_map(|f| f.path.clone()).collect());
+        let dropped: Vec<_> = ctx.input(|i| {
+            i.raw
+                .dropped_files
+                .iter()
+                .filter_map(|f| f.path.clone())
+                .collect()
+        });
         if !dropped.is_empty() {
             self.add(dropped);
         }
@@ -232,48 +308,62 @@ impl eframe::App for App {
                 s.visuals.hyperlink_color = MINT;
             }
         });
-        egui::SidePanel::left("sidebar").exact_width(196.0).resizable(false).show(ctx, |ui| {
-            ui.add_space(12.0);
-            ui.horizontal(|ui| {
-                ui.image((self.logo.id(), egui::vec2(40.0, 40.0)));
-                ui.label(RichText::new("Bootloom").size(23.0).strong());
+        egui::SidePanel::left("sidebar")
+            .exact_width(196.0)
+            .resizable(false)
+            .show(ctx, |ui| {
+                ui.add_space(12.0);
+                ui.horizontal(|ui| {
+                    ui.image((self.logo.id(), egui::vec2(40.0, 40.0)));
+                    ui.label(RichText::new("Bootloom").size(23.0).strong());
+                });
+                ui.small("One drive. Every setup.");
+                ui.separator();
+                for (i, page) in PAGES.iter().enumerate() {
+                    ui.selectable_value(&mut self.page, i, *page);
+                }
+                ui.separator();
+                ui.colored_label(
+                    if dark { MINT } else { Color32::DARK_GREEN },
+                    "NO RAW WRITES",
+                );
+                ui.small(env!("CARGO_PKG_VERSION"));
+                if self.jobs.progress().is_some() {
+                    ui.label("Working…");
+                }
             });
-            ui.small("One drive. Every setup.");
-            ui.separator();
-            for (i, page) in PAGES.iter().enumerate() {
-                ui.selectable_value(&mut self.page, i, *page);
-            }
-            ui.separator();
-            ui.colored_label(if dark { MINT } else { Color32::DARK_GREEN }, "READ ONLY");
-            ui.small(env!("CARGO_PKG_VERSION"));
-            if self.jobs.progress().is_some() {
-                ui.label("Inspecting image…");
-            }
-        });
         let mut panel = egui::Frame::central_panel(&ctx.style()).inner_margin(24);
         if dark {
             panel.fill = Color32::from_rgb(13, 17, 23);
         }
         egui::CentralPanel::default().frame(panel).show(ctx, |ui| {
             ui.label(RichText::new(PAGES[self.page]).size(28.0).strong());
-            egui::ScrollArea::vertical().id_salt(self.page).show(ui, |ui| match self.page {
-                0 => self.devices(ui),
-                1 => self.images(ui),
-                2 => {
-                    for event in &self.jobs.events {
-                        ui.label(event);
-                    }
-                }
-                _ => {
-                    ui.heading("Appearance");
-                    for (theme, label) in [(ThemePreference::Dark, "Dark"), (ThemePreference::Light, "Light"), (ThemePreference::System, "System")] {
-                        if ui.radio_value(&mut self.theme, theme, label).changed() {
-                            ctx.set_theme(theme);
+            egui::ScrollArea::vertical()
+                .id_salt(self.page)
+                .show(ui, |ui| match self.page {
+                    0 => self.devices(ui),
+                    1 => self.images(ui),
+                    2 => {
+                        for event in &self.jobs.events {
+                            ui.label(event);
                         }
                     }
-                    ui.label("History and activity stay in memory. Closing Bootloom discards both.");
-                }
-            });
+                    _ => {
+                        ui.heading("Appearance");
+                        for (theme, label) in [
+                            (ThemePreference::Dark, "Dark"),
+                            (ThemePreference::Light, "Light"),
+                            (ThemePreference::System, "System"),
+                        ] {
+                            if ui.radio_value(&mut self.theme, theme, label).changed() {
+                                ctx.set_theme(theme);
+                            }
+                        }
+                        ui.label(
+                            "History and activity stay in memory. Closing Bootloom discards both.",
+                        );
+                    }
+                });
         });
         if !self.jobs.pending.is_empty() {
             ctx.request_repaint_after(std::time::Duration::from_millis(100));

@@ -60,7 +60,10 @@ impl<R: Read + Seek> VirtualDisk<R> {
             }
             let first_sector = u32::from_le_bytes([row[8], row[9], row[10], row[11]]) as u64;
             let sectors = u32::from_le_bytes([row[12], row[13], row[14], row[15]]) as u64;
-            if row[4] == 0 || !matches!(row[0], 0 | 128) || first_sector == 0 || sectors == 0
+            if row[4] == 0
+                || !matches!(row[0], 0 | 128)
+                || first_sector == 0
+                || sectors == 0
                 || first_sector + sectors > self.sectors
             {
                 return Err(Error::Layout("invalid primary partition"));
@@ -74,7 +77,10 @@ impl<R: Read + Seek> VirtualDisk<R> {
             });
         }
         parts.sort_by_key(|p| p.first_sector);
-        if parts.windows(2).any(|p| p[0].first_sector + p[0].sectors > p[1].first_sector) {
+        if parts
+            .windows(2)
+            .any(|p| p[0].first_sector + p[0].sectors > p[1].first_sector)
+        {
             return Err(Error::Layout("overlapping partitions"));
         }
         Ok(parts)

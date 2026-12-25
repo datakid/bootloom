@@ -1,11 +1,14 @@
-use bootloom_core::{devices, disk::VirtualDisk, inspect, Error};
+use bootloom_core::{copy::copy_verified, devices, disk::VirtualDisk, inspect, Error};
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::atomic::AtomicBool;
 
 #[derive(Parser)]
-#[command(version, about = "Read-only device and image inspector")]
+#[command(
+    version,
+    about = "Inspect boot images and copy them to a drive, verified"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Action,
@@ -22,6 +25,12 @@ enum Action {
     Mbr {
         path: PathBuf,
     },
+    Copy {
+        path: PathBuf,
+        folder: PathBuf,
+        #[arg(long)]
+        sha256: Option<String>,
+    },
 }
 
 fn run() -> Result<ExitCode, Error> {
@@ -29,6 +38,17 @@ fn run() -> Result<ExitCode, Error> {
     let data = match Cli::parse().command {
         Action::Devices => serde_json::to_value(devices::discover()?)?,
         Action::Mbr { path } => serde_json::to_value(VirtualDisk::open(&path)?.mbr()?)?,
+        Action::Copy {
+            path,
+            folder,
+            sha256,
+        } => serde_json::to_value(copy_verified(
+            &path,
+            &folder,
+            sha256.as_deref(),
+            &AtomicBool::new(false),
+            |_, _| {},
+        )?)?,
         Action::Inspect { path, sha256 } => {
             let report = inspect(&path, sha256.as_deref(), &AtomicBool::new(false), |_, _| {})?;
             if report.matches_reference == Some(false) {

@@ -1,6 +1,8 @@
-# Current state · 0.1.0-alpha.1 source
+# Current state · 0.2.0-alpha.1 source
 
-**Verification: not run.** Authoring environment has file tools but no Rust toolchain, native window system or physical device test lab. No Cargo.lock was fabricated. First owner: complete G0 in [PLAN.md](PLAN.md). Do not call this a passing build or mark Phase 1 done yet.
+Build, clippy and tests run in CI on Windows and Linux. The desktop window has not been exercised by hand, and no physical drive or boot test has been done.
+
+Added in 0.2: `crates/core/src/copy.rs`, a no-overwrite verified copy to a user-chosen folder, ahead of the persistent library in the plan.
 
 ## Implemented in source
 
@@ -8,7 +10,7 @@
 - `crates/core/src/devices.rs`, `inventory.ps1`: OS inventories → shared serde tree → system-first classification. Linux needs modern lsblk. Windows uses read-only Storage queries. No invented sample devices or fallback inventory.
 - `crates/core/src/disk.rs`: read/seek backend, bounded sectors and basic primary MBR parsing, shared by memory fixtures and flat files.
 - `crates/desktop/src/main.rs`, `jobs.rs`: egui/wgpu, upstream PNG, prototype palette, device size strips, image picker and drop queue, progress, cancellation, duplicate digests, theme persistence and session events. Framework fonts, not the prototype's font stack.
-- `crates/cli/src/main.rs`: schema-1 JSON contract. `crates/*/tests`: generated fixtures and subprocess tests. `.github/workflows/native.yml`: independent source and native build jobs, no publishing.
+- `crates/cli/src/main.rs`: schema-1 JSON contract. `crates/*/tests`: generated fixtures and subprocess tests. `.github/workflows/native.yml`: Windows and Linux builds, prerelease on version tags.
 
 ## Experimental and open
 

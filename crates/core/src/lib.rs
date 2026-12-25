@@ -1,3 +1,4 @@
+pub mod copy;
 pub mod devices;
 pub mod disk;
 
@@ -19,6 +20,10 @@ pub enum Error {
     InvalidDigest,
     #[error("Source changed during inspection; discard result and retry")]
     Changed,
+    #[error("A file with this name is already there; nothing was overwritten")]
+    Exists,
+    #[error("SHA-256 mismatch; the copy was discarded")]
+    Mismatch,
     #[error("Inspection cancelled")]
     Cancelled,
     #[error("Invalid inventory response: {0}")]

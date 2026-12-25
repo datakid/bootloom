@@ -7,6 +7,7 @@ fn queue_is_bounded_and_fifo() {
         jobs.enqueue(Job {
             path: format!("{i}.iso").into(),
             expected: None,
+            folder: None,
         });
     }
     assert_eq!(jobs.pending.len(), 64);
@@ -21,6 +22,7 @@ fn cancellation_releases_active_slot_without_a_report() {
     let state = Arc::new(State::default());
     let mut jobs = Jobs {
         active: Some(Active {
+            path: "x.iso".into(),
             name: "image.iso".into(),
             state: state.clone(),
             result: rx,

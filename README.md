@@ -2,44 +2,64 @@
 
 **One drive. Every setup.**
 
-Native Rust desktop and command-line tools for inspecting storage and image files without modifying them. This is the first read-only implementation, not a bootable USB creator. **Source handoff, not a verified release.** No browser runtime, JavaScript build, web server, account, telemetry or elevated launch required.
+A native Rust desktop app and CLI to check boot images and put them on a multiboot drive without risking the drive. Alpha.
 
-## Start here
+## Use it
 
-Use a fresh native branch. If replacing the prototype, retain its commit and assets in Git history; do not delete anyone's browser data. Copy the entire source tree including `.github`, `assets`, `docs` and the root manifests. Nothing in this handoff pushes to datakid/bootloom automatically.
+1. Set up a USB drive once with [Ventoy](https://www.ventoy.net) (a separate tool; this erases the drive).
+2. In Bootloom, open **Image library** and add an ISO, ideally with the publisher's SHA-256.
+3. Press **Copy to drive…** and pick the Ventoy volume.
+4. Boot from the drive and choose the image in Ventoy's menu.
 
-Install current stable Rust via rustup. Windows x64: MSVC toolchain, Visual Studio C++ Build Tools and Windows SDK. Inventory uses Windows PowerShell and the Storage module. Linux x64: recent util-linux with `lsblk --json` and `MOUNTPOINTS`, a graphical session, GPU driver, desktop portal for picking files and the development packages in [.github/workflows/native.yml](.github/workflows/native.yml). The CLI can run without a graphical session. Initial dependency download needs network access; the tools themselves do not require a service.
+Downloads for Windows x64 and Linux x64 are on the Releases page. They are unsigned, so Windows may warn.
 
-First checkout **only if Cargo.lock is missing**:
+## What it does
+
+- Lists disks and partitions with sizes, transport and mount points, and marks system disks.
+- Streams SHA-256 with progress and cancel, compares a reference, flags duplicates.
+- Reports ISO 9660 label and UDF, El Torito, GPT and MBR hints.
+- Copies an inspected image to a folder: writes a `.bootloom-part` file, syncs, reads it back, compares the digest, then renames. It does not overwrite a file of the same name, and removes the partial file on failure or cancel.
+- Parses primary MBR tables in flat disk images (CLI).
+
+## What it does not do
+
+- No raw disk writes, formatting, partitioning or bootloader installation.
+- No proof that an image boots or comes from its publisher. A matching digest is only as good as its reference.
+- The read-back can be served from the OS cache; eject the drive safely and recheck if it matters.
+- FAT32 volumes cannot hold files of 4 GiB or more.
+- No unattended setup profiles, downloads or saved library yet. History lasts for the session.
+
+## CLI
 
 ```sh
-rustup component add rustfmt clippy
-cargo generate-lockfile
-cargo fmt --all
+bootloom-cli devices
+bootloom-cli inspect installer.iso --sha256 <64 hex>
+bootloom-cli copy installer.iso /path/to/drive --sha256 <64 hex>
+bootloom-cli mbr disk.img
 ```
 
-Review and commit the generated lockfile and rustfmt changes. Alternatively the first GitHub Actions run prepares `source-bootstrap/bootstrap.patch` (artifact `source-bootstrap`, download and unzip, inspect and apply with `git apply bootstrap.patch` on that same revision). The source gate intentionally fails until those changes are committed. Do not regenerate an existing lockfile as a build workaround.
+Output is `{"schema":1,"data":...}`. Exit codes: 0 done, 1 error (including a copy mismatch), 2 usage, 3 inspect mismatch.
+
+## Build
 
 ```sh
 cargo test --locked --workspace
-cargo run --locked -p bootloom
-cargo run --locked -p bootloom-cli -- devices
-cargo run --locked -p bootloom-cli -- inspect ./installer.iso
-cargo run --locked -p bootloom-cli -- inspect ./installer.iso --sha256 YOUR_64_HEX_DIGITS
-cargo run --locked -p bootloom-cli -- mbr ./disk.img
-cargo build --locked --workspace --release
+cargo build --locked --release --workspace
 ```
 
-Replace example paths and the reference with real values. Release executables land in `target/release/`: `bootloom` and `bootloom-cli` (`.exe` on Windows). Run as a normal user. Assemblies are not signed or packaged.
+Linux needs `libxkbcommon-dev libwayland-dev pkg-config`, util-linux `lsblk` and a desktop portal for file pickers. Windows needs the MSVC build tools.
 
-## Using the desktop
+## Libraries
 
-**Devices** takes a snapshot on startup and on Refresh. The strip compares reported child sizes, not physical offsets. System detection is conservative in intent but incomplete; a USB label never implies a safe target. **Image library** accepts dropped or selected files. Paste an optional SHA-256 before selecting one file. The worker reads one file at a time. Search by name or digest, copy the result, cancel the active read, or clear pending work. **Activity** shows the latest 100 events. **Settings** changes the theme.
+- `eframe`/`egui` with `wgpu`: the desktop interface and GPU rendering.
+- `rfd`: native file and folder pickers.
+- `image`: decodes the embedded icon.
+- `sha2`: digests.
+- `serde`, `serde_json`: device inventory and CLI output.
+- `clap`: CLI arguments.
+- `thiserror`: error types.
+- `tempfile`: tests only.
 
-Reports and activity are memory-only, capped at 100 each. Theme (`theme.v1`) and framework preferences use eframe's per-user storage. No ISO is copied or mounted. CLI JSON on stdout uses `{"schema":1,"data":...}`. Exit 0 = completed, 1 = operational error, 2 = usage error, 3 = digest mismatch with report. Inventory contains machine-local mount paths; redact before sharing.
+## Project notes
 
-**Limits:** Only use trusted local paths. A matching hash needs a trustworthy independent reference. ISO, UDF, El Torito, GPT and 55 AA hints are not validation of bootability. `mbr` is for flat, 512-byte-sector images with primary partitions only. No raw-device writer, persistent image catalog, Ventoy changes, unattended installation, boot testing or hardware certification.
-
-## Continue development
-
-Read [current state](docs/CURRENT_STATE.md), [native decision](docs/decisions/0002-native.md), [plan and definition of done](docs/PLAN.md) and the [original proposal](docs/Bootloom.md), in that order. The proposal describes ambitions, not tested capabilities or an adopted license. See [AGENTS.md](AGENTS.md) before changing code.
+[Current state](docs/CURRENT_STATE.md), [plan](docs/PLAN.md), [proposal](docs/Bootloom.md). The earlier web prototype is in `prototype/`. No license has been chosen yet.

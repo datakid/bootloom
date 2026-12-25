@@ -1,4 +1,4 @@
-use bootloom_core::{devices, inspect, Error, Report};
+use bootloom_core::{copy::copy_verified, devices, inspect, Error, Report};
 use eframe::egui;
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -8,11 +8,16 @@ use std::sync::{mpsc, Arc};
 pub struct Job {
     pub path: PathBuf,
     pub expected: Option<String>,
+    pub folder: Option<PathBuf>,
 }
 
 impl Job {
     pub fn name(&self) -> String {
-        self.path.file_name().unwrap_or_default().to_string_lossy().into_owned()
+        self.path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned()
     }
 }
 
@@ -26,13 +31,14 @@ struct State {
 struct Active {
     name: String,
     state: Arc<State>,
-    result: mpsc::Receiver<Result<Report, Error>>,
+    result: mpsc::Receiver<Result<Option<Report>, Error>>,
+    path: PathBuf,
 }
 
 #[derive(Default)]
 pub struct Jobs {
     pub pending: VecDeque<Job>,
-    pub history: VecDeque<(String, Report)>,
+    pub history: VecDeque<(PathBuf, Report)>,
     pub devices: Vec<devices::Device>,
     pub inventory_error: Option<String>,
     pub events: VecDeque<String>,
@@ -106,13 +112,15 @@ impl Jobs {
         if let Some(active) = &self.active {
             if let Some(result) = receive(&active.result) {
                 let name = active.name.clone();
+                let path = active.path.clone();
                 self.active = None;
                 match result {
-                    Ok(report) => {
+                    Ok(Some(report)) => {
                         self.log(format!("Inspected {name}"));
-                        self.history.push_front((name, report));
+                        self.history.push_front((path, report));
                         self.history.truncate(100);
                     }
+                    Ok(None) => self.log(format!("Copied and verified {name}")),
                     Err(e) => self.log(format!("{name}: {e}")),
                 }
             }
@@ -124,13 +132,20 @@ impl Jobs {
                 self.active = Some(Active {
                     name: job.name(),
                     result: rx,
+                    path: job.path.clone(),
                     state: state.clone(),
                 });
                 std::thread::spawn(move || {
-                    let result = inspect(&job.path, job.expected.as_deref(), &state.cancel, |n, t| {
+                    let progress = |n, t| {
                         state.total.store(t, Ordering::Relaxed);
                         state.done.store(n, Ordering::Relaxed);
-                    });
+                    };
+                    let expected = job.expected.as_deref();
+                    let result = match &job.folder {
+                        Some(to) => copy_verified(&job.path, to, expected, &state.cancel, progress)
+                            .map(|_| None),
+                        None => inspect(&job.path, expected, &state.cancel, progress).map(Some),
+                    };
                     let _ = tx.send(result);
                 });
             }
@@ -148,6 +163,8 @@ fn receive<T>(rx: &mpsc::Receiver<Result<T, Error>>) -> Option<Result<T, Error>>
     match rx.try_recv() {
         Ok(result) => Some(result),
         Err(mpsc::TryRecvError::Empty) => None,
-        Err(mpsc::TryRecvError::Disconnected) => Some(Err(Error::Provider("Worker stopped".into()))),
+        Err(mpsc::TryRecvError::Disconnected) => {
+            Some(Err(Error::Provider("Worker stopped".into())))
+        }
     }
 }

@@ -29,7 +29,9 @@ fn system_mount_beats_usb_even_when_nested() {
 fn invalid_inventory_is_not_an_empty_success() {
     assert!(parse_inventory(b"{}").is_err());
     assert!(parse_inventory(br#"{"blockdevices":[{}]}"#).is_err());
-    assert!(parse_inventory(br#"{"blockdevices":[]}"#).unwrap().is_empty());
+    assert!(parse_inventory(br#"{"blockdevices":[]}"#)
+        .unwrap()
+        .is_empty());
 }
 
 fn disk() -> Vec<u8> {
@@ -57,7 +59,14 @@ fn exact_boundary_is_valid() {
 
 #[test]
 fn rejects_malformed_and_unsupported_layouts() {
-    for (offset, value) in [(510, 0), (450, 238), (450, 5), (454, 0), (458, 10), (446, 1)] {
+    for (offset, value) in [
+        (510, 0),
+        (450, 238),
+        (450, 5),
+        (454, 0),
+        (458, 10),
+        (446, 1),
+    ] {
         let mut bytes = disk();
         bytes[offset] = value;
         let mut image = VirtualDisk::new(Cursor::new(bytes)).unwrap();

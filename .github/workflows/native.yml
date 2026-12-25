@@ -1,0 +1,51 @@
+name: native
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+      - run: cargo build --locked --workspace --release
+      - run: cargo run --locked --release -p bootloom-cli -- devices > inventory.json
+      - shell: bash
+        run: |
+          mkdir out
+          for f in bootloom bootloom-cli; do
+            if [ "$RUNNER_OS" = Windows ]; then cp target/release/$f.exe out/; else cp target/release/$f out/; fi
+          done
+          cp README.md out/
+          if [ "$RUNNER_OS" = Windows ]; then 7z a bootloom-windows-x64.zip ./out/*; else tar -czf bootloom-linux-x64.tar.gz -C out .; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bootloom-${{ runner.os }}
+          path: bootloom-*
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: sha256sum bootloom-* > SHA256SUMS && gh release create "$GITHUB_REF_NAME" bootloom-* SHA256SUMS --repo "$GITHUB_REPOSITORY" --prerelease --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

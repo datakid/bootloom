@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
-<title id="title">Bootloom</title>
-<rect width="512" height="512" rx="112" fill="#FFFFFF"/>
-<path d="M112 128 H166 C226 128 218 256 288 256" fill="none" stroke="#38D9C5" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M112 384 H166 C226 384 218 256 288 256" fill="none" stroke="#8C9EFF" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M112 256 H400" fill="none" stroke="#10151D" stroke-width="36" stroke-linecap="round"/>
-<path d="M342 194 L404 256 L342 318" fill="none" stroke="#10151D" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
