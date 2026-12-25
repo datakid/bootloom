@@ -438,7 +438,7 @@ dependencies = [
 
 [[package]]
 name = "bootloom"
-version = "0.2.0-alpha.1"
+version = "0.2.0-alpha.2"
 dependencies = [
  "bootloom-core",
  "eframe",
@@ -448,7 +448,7 @@ dependencies = [
 
 [[package]]
 name = "bootloom-cli"
-version = "0.2.0-alpha.1"
+version = "0.2.0-alpha.2"
 dependencies = [
  "bootloom-core",
  "clap",
@@ -457,7 +457,7 @@ dependencies = [
 
 [[package]]
 name = "bootloom-core"
-version = "0.2.0-alpha.1"
+version = "0.2.0-alpha.2"
 dependencies = [
  "serde",
  "serde_json",

@@ -11,7 +11,7 @@ A native Rust desktop app and CLI to check boot images and put them on a multibo
 3. Press **Copy to drive…** and pick the Ventoy volume.
 4. Boot from the drive and choose the image in Ventoy's menu.
 
-Downloads for Windows x64 and Linux x64 are on the Releases page. They are unsigned, so Windows may warn.
+Downloads for Windows x64 and Linux x64 are on the Releases page. The Linux build needs glibc 2.39 or newer (Ubuntu 24.04 or later). They are unsigned, so Windows may warn.
 
 ## What it does
 
