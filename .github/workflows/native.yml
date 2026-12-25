@@ -13,14 +13,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.97.0
         with:
           components: rustfmt, clippy
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config
       - run: cargo fmt --all -- --check
-      - shell: bash
-        run: cargo clippy --locked --workspace --all-targets --message-format short -- -D warnings > log 2>&1 || { rustc -V >> log; grep -E 'error|warning:|rustc' log | tail -9 | sed 's/^/::error::/'; exit 1; }
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
       - run: cargo build --locked --workspace --release
       - run: cargo run --locked --release -p bootloom-cli -- devices > inventory.json
