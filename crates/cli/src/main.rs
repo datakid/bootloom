@@ -1,4 +1,4 @@
-use bootloom_core::{copy::copy_verified, devices, disk::VirtualDisk, inspect, Error};
+use bootloom_core::{copy::copy_verified, devices, disk::VirtualDisk, inspect, ventoy, Error};
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -25,6 +25,14 @@ enum Action {
     Mbr {
         path: PathBuf,
     },
+    Drive {
+        root: PathBuf,
+    },
+    Alias {
+        root: PathBuf,
+        image: String,
+        name: Option<String>,
+    },
     Copy {
         path: PathBuf,
         folder: PathBuf,
@@ -38,6 +46,11 @@ fn run() -> Result<ExitCode, Error> {
     let data = match Cli::parse().command {
         Action::Devices => serde_json::to_value(devices::discover()?)?,
         Action::Mbr { path } => serde_json::to_value(VirtualDisk::open(&path)?.mbr()?)?,
+        Action::Drive { root } => serde_json::to_value(ventoy::scan(&root)?)?,
+        Action::Alias { root, image, name } => {
+            ventoy::set_alias(&root, &image, name.as_deref().unwrap_or(""))?;
+            serde_json::to_value(ventoy::scan(&root)?)?
+        }
         Action::Copy {
             path,
             folder,

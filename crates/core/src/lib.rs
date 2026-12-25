@@ -2,6 +2,7 @@ pub mod copy;
 pub mod devices;
 pub mod disk;
 pub mod library;
+pub mod ventoy;
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -19,6 +20,8 @@ pub enum Error {
     Database(#[from] rusqlite::Error),
     #[error("Library was made by a newer Bootloom (schema {0})")]
     Schema(i64),
+    #[error("ventoy.json: {0}")]
+    Config(String),
     #[error("Select a nonempty regular file, not a link or device")]
     InvalidFile,
     #[error("Expected exactly 64 hexadecimal SHA-256 digits")]

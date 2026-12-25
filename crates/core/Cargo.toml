@@ -10,7 +10,7 @@ workspace = true
 [dependencies]
 rusqlite = { version = "0.37", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
-serde_json.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
 sha2 = "0.10"
 thiserror = "2"
 

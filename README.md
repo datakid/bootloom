@@ -17,6 +17,7 @@ Downloads for Windows x64 and Linux x64 are on the Releases page. The Linux buil
 
 - Lists disks and partitions with sizes, transport and mount points, and marks system disks.
 - Optionally remembers images between sessions (**Settings**): groups copies of the same file by digest, marks paths that are missing or changed in size, re-verifies on demand and forgets entries without touching your files. A moved file is relinked by adding it again. The database is `library.db` (SQLite) in the Bootloom data folder.
+- **Drive** page: lists the images on a Ventoy drive (ISO, WIM, IMG, VHD, VHDX, EFI), shows the `ventoy.json` sections and warns about entries pointing to missing files. Sets or clears menu names (`menu_alias`), keeping every other setting and saving the previous file as `ventoy.json.bak-N`. A broken config is left untouched. The file is re-formatted on save.
 - Streams SHA-256 with progress and cancel, compares a reference, flags duplicates.
 - Reports ISO 9660 label and UDF, El Torito, GPT and MBR hints.
 - Copies an inspected image to a folder: writes a `.bootloom-part` file, syncs, reads it back, compares the digest, then renames. It does not overwrite a file of the same name, and removes the partial file on failure or cancel.
@@ -24,6 +25,7 @@ Downloads for Windows x64 and Linux x64 are on the Releases page. The Linux buil
 
 ## What it does not do
 
+- No detection of the installed Ventoy version, and no editing of other Ventoy plugins. Not yet tested on a real Ventoy drive.
 - No raw disk writes, formatting, partitioning or bootloader installation.
 - No proof that an image boots or comes from its publisher. A matching digest is only as good as its reference.
 - The read-back can be served from the OS cache; eject the drive safely and recheck if it matters.
@@ -38,6 +40,8 @@ bootloom-cli devices
 bootloom-cli inspect installer.iso --sha256 <64 hex>
 bootloom-cli copy installer.iso /path/to/drive --sha256 <64 hex>
 bootloom-cli mbr disk.img
+bootloom-cli drive /path/to/drive
+bootloom-cli alias /path/to/drive /ISO/installer.iso "Menu name"
 ```
 
 Output is `{"schema":1,"data":...}`. Exit codes: 0 done, 1 error (including a copy mismatch), 2 usage, 3 inspect mismatch.

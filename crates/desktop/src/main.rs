@@ -1,5 +1,6 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
+mod drive;
 mod jobs;
 mod saved;
 
@@ -10,7 +11,7 @@ use jobs::{Job, Jobs};
 const ICON: &[u8] = include_bytes!("../../../assets/brand/png/256.png");
 const MINT: Color32 = Color32::from_rgb(56, 217, 197);
 const IRIS: Color32 = Color32::from_rgb(140, 158, 255);
-const PAGES: [&str; 4] = ["Devices", "Image library", "Activity", "Settings"];
+const PAGES: [&str; 5] = ["Devices", "Image library", "Drive", "Activity", "Settings"];
 
 fn main() -> eframe::Result {
     let icon = eframe::icon_data::from_png_bytes(ICON).expect("embedded Bootloom icon");
@@ -31,6 +32,7 @@ fn main() -> eframe::Result {
 struct App {
     jobs: Jobs,
     saved: saved::Saved,
+    drive: drive::Panel,
     logo: egui::TextureHandle,
     page: usize,
     theme: ThemePreference,
@@ -65,6 +67,7 @@ impl App {
         Self {
             jobs,
             saved,
+            drive: Default::default(),
             logo,
             page: 0,
             theme,
@@ -357,7 +360,8 @@ impl eframe::App for App {
                 .show(ui, |ui| match self.page {
                     0 => self.devices(ui),
                     1 => self.images(ui),
-                    2 => {
+                    2 => self.drive.show(ui),
+                    3 => {
                         for event in &self.jobs.events {
                             ui.label(event);
                         }
