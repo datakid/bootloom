@@ -16,6 +16,7 @@ Downloads for Windows x64 and Linux x64 are on the Releases page. The Linux buil
 ## What it does
 
 - Lists disks and partitions with sizes, transport and mount points, and marks system disks.
+- Optionally remembers images between sessions (**Settings**): groups copies of the same file by digest, marks paths that are missing or changed in size, re-verifies on demand and forgets entries without touching your files. A moved file is relinked by adding it again. The database is `library.db` (SQLite) in the Bootloom data folder.
 - Streams SHA-256 with progress and cancel, compares a reference, flags duplicates.
 - Reports ISO 9660 label and UDF, El Torito, GPT and MBR hints.
 - Copies an inspected image to a folder: writes a `.bootloom-part` file, syncs, reads it back, compares the digest, then renames. It does not overwrite a file of the same name, and removes the partial file on failure or cancel.
@@ -27,7 +28,8 @@ Downloads for Windows x64 and Linux x64 are on the Releases page. The Linux buil
 - No proof that an image boots or comes from its publisher. A matching digest is only as good as its reference.
 - The read-back can be served from the OS cache; eject the drive safely and recheck if it matters.
 - FAT32 volumes cannot hold files of 4 GiB or more.
-- No unattended setup profiles, downloads or saved library yet. History lasts for the session.
+- No unattended setup profiles, or downloads yet. Without **Remember images**, history lasts for the session.
+- "Missing or changed" compares only file type and size; use **Verify** to compare contents.
 
 ## CLI
 
@@ -55,6 +57,7 @@ Linux needs `libxkbcommon-dev libwayland-dev pkg-config`, util-linux `lsblk` and
 - `rfd`: native file and folder pickers.
 - `image`: decodes the embedded icon.
 - `sha2`: digests.
+- `rusqlite` with bundled SQLite: the saved library.
 - `serde`, `serde_json`: device inventory and CLI output.
 - `clap`: CLI arguments.
 - `thiserror`: error types.
@@ -62,4 +65,4 @@ Linux needs `libxkbcommon-dev libwayland-dev pkg-config`, util-linux `lsblk` and
 
 ## Project notes
 
-[Current state](docs/CURRENT_STATE.md), [plan](docs/PLAN.md), [proposal](docs/Bootloom.md). The earlier web prototype is in `prototype/`. No license has been chosen yet.
+[Current state](docs/CURRENT_STATE.md), [plan](docs/PLAN.md), [proposal](docs/Bootloom.md). The earlier web prototype is in Git history. No license has been chosen yet.

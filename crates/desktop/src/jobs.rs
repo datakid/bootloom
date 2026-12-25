@@ -39,6 +39,7 @@ struct Active {
 pub struct Jobs {
     pub pending: VecDeque<Job>,
     pub history: VecDeque<(PathBuf, Report)>,
+    pub fresh: Vec<(PathBuf, Report)>,
     pub devices: Vec<devices::Device>,
     pub inventory_error: Option<String>,
     pub events: VecDeque<String>,
@@ -117,6 +118,7 @@ impl Jobs {
                 match result {
                     Ok(Some(report)) => {
                         self.log(format!("Inspected {name}"));
+                        self.fresh.push((path.clone(), report.clone()));
                         self.history.push_front((path, report));
                         self.history.truncate(100);
                     }

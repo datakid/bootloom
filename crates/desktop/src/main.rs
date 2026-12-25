@@ -1,6 +1,7 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
 mod jobs;
+mod saved;
 
 use bootloom_core::{devices::Node, reference};
 use eframe::egui::{self, Color32, RichText, ThemePreference};
@@ -29,6 +30,7 @@ fn main() -> eframe::Result {
 
 struct App {
     jobs: Jobs,
+    saved: saved::Saved,
     logo: egui::TextureHandle,
     page: usize,
     theme: ThemePreference,
@@ -57,8 +59,12 @@ impl App {
         ctx.set_theme(theme);
         let mut jobs = Jobs::default();
         jobs.refresh(ctx);
+        let remember = cc.storage.and_then(|s| s.get_string("remember.v1"));
+        let mut saved = saved::Saved::default();
+        saved.set(remember.as_deref() == Some("true"), &[]);
         Self {
             jobs,
+            saved,
             logo,
             page: 0,
             theme,
@@ -259,6 +265,10 @@ impl App {
                 }
             });
         }
+        ui.separator();
+        if let Some(job) = self.saved.show(ui, &query) {
+            self.jobs.enqueue(job);
+        }
         if let Some(job) = copy {
             self.jobs.enqueue(job);
         }
@@ -283,10 +293,14 @@ fn size(bytes: u64) -> String {
 impl eframe::App for App {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         storage.set_string("theme.v1", format!("{:?}", self.theme));
+        storage.set_string("remember.v1", self.saved.on().to_string());
     }
 
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.jobs.poll(ctx);
+        for (path, report) in std::mem::take(&mut self.jobs.fresh) {
+            self.saved.add(&path, &report);
+        }
         let dropped: Vec<_> = ctx.input(|i| {
             i.raw
                 .dropped_files
@@ -359,9 +373,15 @@ impl eframe::App for App {
                                 ctx.set_theme(theme);
                             }
                         }
-                        ui.label(
-                            "History and activity stay in memory. Closing Bootloom discards both.",
-                        );
+                        ui.heading("Library");
+                        let mut remember = self.saved.on();
+                        if ui
+                            .checkbox(&mut remember, "Remember images between sessions")
+                            .changed()
+                        {
+                            self.saved.set(remember, self.jobs.history.make_contiguous());
+                        }
+                        ui.label("Saves file paths, sizes and digests on this computer. Turning it off keeps what is already saved.");
                     }
                 });
         });

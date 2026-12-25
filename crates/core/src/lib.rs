@@ -1,6 +1,7 @@
 pub mod copy;
 pub mod devices;
 pub mod disk;
+pub mod library;
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -14,6 +15,10 @@ use thiserror::Error;
 pub enum Error {
     #[error("I/O: {0}")]
     Io(#[from] io::Error),
+    #[error("Library: {0}")]
+    Database(#[from] rusqlite::Error),
+    #[error("Library was made by a newer Bootloom (schema {0})")]
+    Schema(i64),
     #[error("Select a nonempty regular file, not a link or device")]
     InvalidFile,
     #[error("Expected exactly 64 hexadecimal SHA-256 digits")]
@@ -34,7 +39,7 @@ pub enum Error {
     Layout(&'static str),
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, Clone)]
 pub struct Report {
     pub bytes: u64,
     pub sha256: String,
