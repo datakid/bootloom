@@ -1,4 +1,6 @@
-use bootloom_core::{copy::copy_verified, devices, disk::VirtualDisk, inspect, ventoy, Error};
+use bootloom_core::{
+    copy::copy_verified, devices, disk::VirtualDisk, inspect, profile, ventoy, Error,
+};
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -33,6 +35,21 @@ enum Action {
         image: String,
         name: Option<String>,
     },
+    Answer {
+        profiles: PathBuf,
+        name: String,
+    },
+    Attach {
+        profiles: PathBuf,
+        name: String,
+        drive: PathBuf,
+        image: String,
+    },
+    Detach {
+        drive: PathBuf,
+        image: String,
+        template: String,
+    },
     Copy {
         path: PathBuf,
         folder: PathBuf,
@@ -50,6 +67,27 @@ fn run() -> Result<ExitCode, Error> {
         Action::Alias { root, image, name } => {
             ventoy::set_alias(&root, &image, name.as_deref().unwrap_or(""))?;
             serde_json::to_value(ventoy::scan(&root)?)?
+        }
+        Action::Answer { profiles, name } => {
+            let set = profile::Set::load(&profiles)?;
+            serde_json::to_value(profile::windows_answer(&set.resolve(&name)?)?)?
+        }
+        Action::Attach {
+            profiles,
+            name,
+            drive,
+            image,
+        } => {
+            let set = profile::Set::load(&profiles)?;
+            serde_json::to_value(profile::attach(&drive, &image, &set.resolve(&name)?)?)?
+        }
+        Action::Detach {
+            drive,
+            image,
+            template,
+        } => {
+            ventoy::set_template(&drive, &image, &template, false)?;
+            serde_json::to_value(ventoy::scan(&drive)?)?
         }
         Action::Copy {
             path,

@@ -23,14 +23,24 @@ Downloads for Windows x64 and Linux x64 are on the Releases page. The Linux buil
 - Copies an inspected image to a folder: writes a `.bootloom-part` file, syncs, reads it back, compares the digest, then renames. It does not overwrite a file of the same name, and removes the partial file on failure or cancel.
 - Parses primary MBR tables in flat disk images (CLI).
 
+## Setup profiles (CLI, experimental)
+
+A profile file is JSON with `schema` 1 and a list of profiles; see [examples/profiles.json](examples/profiles.json). A profile may set `architecture` (`amd64` default, or `arm64`), `computer_name`, `ui_language`, `locale`, `keyboard` and `time_zone` (a Windows time zone name), and may `extends` another profile. Unknown fields are rejected, so passwords and keys cannot be stored. Cycles, missing parents and duplicate names are refused.
+
+- `answer` prints the Windows answer file for a profile.
+- `attach` writes it to `ventoy/script/bootloom-<name>.xml` and adds it to that image's `auto_install` templates, keeping your existing ones. It does not overwrite a different file.
+- `detach` removes a template from an image; the XML file stays on the drive.
+
+The answer files contain no disk, account or product-key settings, so Windows Setup still asks for those. A `ui_language` must be present in the ISO. **No answer file from Bootloom has been tested in Windows Setup yet.** Try it in a virtual machine first.
+
 ## What it does not do
 
-- No detection of the installed Ventoy version, and no editing of other Ventoy plugins. Not yet tested on a real Ventoy drive.
+- No detection of the installed Ventoy version. Only `menu_alias` and `auto_install` are edited. Not yet tested on a real Ventoy drive.
 - No raw disk writes, formatting, partitioning or bootloader installation.
 - No proof that an image boots or comes from its publisher. A matching digest is only as good as its reference.
 - The read-back can be served from the OS cache; eject the drive safely and recheck if it matters.
 - FAT32 volumes cannot hold files of 4 GiB or more.
-- No unattended setup profiles, or downloads yet. Without **Remember images**, history lasts for the session.
+- No profile editor in the desktop app, and no downloads. Without **Remember images**, history lasts for the session.
 - "Missing or changed" compares only file type and size; use **Verify** to compare contents.
 
 ## CLI
@@ -40,6 +50,9 @@ bootloom-cli devices
 bootloom-cli inspect installer.iso --sha256 <64 hex>
 bootloom-cli copy installer.iso /path/to/drive --sha256 <64 hex>
 bootloom-cli mbr disk.img
+bootloom-cli answer profiles.json cairo-lab
+bootloom-cli attach profiles.json cairo-lab /path/to/drive /ISO/win.iso
+bootloom-cli detach /path/to/drive /ISO/win.iso /ventoy/script/bootloom-cairo-lab.xml
 bootloom-cli drive /path/to/drive
 bootloom-cli alias /path/to/drive /ISO/installer.iso "Menu name"
 ```

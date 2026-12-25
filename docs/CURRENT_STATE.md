@@ -1,10 +1,12 @@
-# Current state · 0.3.0-alpha.1 source
+# Current state · 0.4.0-alpha.1 source
 
 Build, clippy and tests run in CI on Windows and Linux. The desktop window has not been exercised by hand, and no physical drive or boot test has been done.
 
 Added in 0.2: `crates/core/src/copy.rs`, a no-overwrite verified copy to a user-chosen folder, and `library.rs` (SQLite schema 1) with `crates/desktop/src/saved.rs` for the opt-in library. Open from the 0.2 milestone: disk-full and unplug tests, concurrency measurement. G1 evidence is not collected.
 
 0.3 (partial): `ventoy.rs` scans a mounted drive and edits `menu_alias` only. Open: version detection, compatibility matrix, real sanitized fixtures, interrupted-update recovery on virtual volumes, upstream license review.
+
+0.4 (partial): `profile.rs` has schema 1 profiles, inheritance, validation, a Windows answer file with a reviewed fixture, and Ventoy attach/detach, exposed in the CLI. Open: desktop editor, schema migrations (only one version exists), offline VM installation evidence.
 
 ## Implemented in source
 

@@ -2,6 +2,7 @@ pub mod copy;
 pub mod devices;
 pub mod disk;
 pub mod library;
+pub mod profile;
 pub mod ventoy;
 
 use serde::Serialize;
@@ -22,6 +23,8 @@ pub enum Error {
     Schema(i64),
     #[error("ventoy.json: {0}")]
     Config(String),
+    #[error("Profile: {0}")]
+    Profile(String),
     #[error("Select a nonempty regular file, not a link or device")]
     InvalidFile,
     #[error("Expected exactly 64 hexadecimal SHA-256 digits")]

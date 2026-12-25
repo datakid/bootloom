@@ -116,6 +116,22 @@ pub fn scan(root: &Path) -> Result<Drive, Error> {
                     .warnings
                     .push(format!("{key} points to a missing file: {image}"));
             }
+            if key.starts_with("auto_install") {
+                let templates = match item.get("template") {
+                    Some(Value::Array(items)) => items.iter().filter_map(Value::as_str).collect(),
+                    other => other
+                        .and_then(Value::as_str)
+                        .into_iter()
+                        .collect::<Vec<_>>(),
+                };
+                for template in templates {
+                    if !root.join(template.trim_start_matches('/')).is_file() {
+                        drive
+                            .warnings
+                            .push(format!("{key} template is missing: {template}"));
+                    }
+                }
+            }
             if key == "menu_alias" {
                 if let Some(found) = drive.images.iter_mut().find(|i| i.path == image) {
                     found.alias = item.get("alias").and_then(Value::as_str).map(Into::into);
@@ -126,23 +142,82 @@ pub fn scan(root: &Path) -> Result<Drive, Error> {
     Ok(drive)
 }
 
-pub fn set_alias(root: &Path, image: &str, alias: &str) -> Result<(), Error> {
+pub(crate) fn require(root: &Path, image: &str) -> Result<(), Error> {
     if !scan(root)?.images.iter().any(|i| i.path == image) {
         return Err(invalid("that image is not on the drive"));
     }
-    let (old, mut map) = match read(root)? {
+    Ok(())
+}
+
+type Parts = (Option<Vec<u8>>, Map<String, Value>);
+
+fn load(root: &Path) -> Result<Parts, Error> {
+    Ok(match read(root)? {
         Some((raw, map)) => (Some(raw), map),
         None => (None, Map::new()),
-    };
-    let list = map
-        .entry("menu_alias")
+    })
+}
+
+fn section<'a>(map: &'a mut Map<String, Value>, key: &str) -> Result<&'a mut Vec<Value>, Error> {
+    map.entry(key)
         .or_insert_with(|| json!([]))
         .as_array_mut()
-        .ok_or_else(|| invalid("menu_alias is not a list"))?;
-    list.retain(|item| item.get("image").and_then(Value::as_str) != Some(image));
+        .ok_or_else(|| Error::Config(format!("{key} is not a list")))
+}
+
+fn matches(item: &Value, image: &str) -> bool {
+    item.get("image").and_then(Value::as_str) == Some(image)
+}
+
+pub fn set_alias(root: &Path, image: &str, alias: &str) -> Result<(), Error> {
+    require(root, image)?;
+    let (old, mut map) = load(root)?;
+    let list = section(&mut map, "menu_alias")?;
+    list.retain(|item| !matches(item, image));
     if !alias.trim().is_empty() {
         list.push(json!({"image": image, "alias": alias.trim()}));
     }
+    save(root, old, &map)
+}
+
+pub fn set_template(root: &Path, image: &str, template: &str, on: bool) -> Result<(), Error> {
+    require(root, image)?;
+    let (old, mut map) = load(root)?;
+    let list = section(&mut map, "auto_install")?;
+    let found = list.iter().position(|item| matches(item, image));
+    let mut templates = match found.and_then(|i| list[i].get("template")) {
+        Some(Value::Array(items)) => items.clone(),
+        Some(value @ Value::String(_)) => vec![value.clone()],
+        None => Vec::new(),
+        Some(_) => return Err(invalid("auto_install template has an unknown form")),
+    };
+    let present = templates.iter().any(|t| t.as_str() == Some(template));
+    if present == on {
+        return Ok(());
+    }
+    if on {
+        templates.push(template.into());
+    } else {
+        templates.retain(|t| t.as_str() != Some(template));
+    }
+    match found {
+        Some(i) if templates.is_empty() => {
+            list.remove(i);
+        }
+        Some(i) => {
+            list[i]["template"] = templates.into();
+            if let Some(entry) = list[i].as_object_mut() {
+                if !on {
+                    entry.remove("autosel");
+                }
+            }
+        }
+        None => list.push(json!({"image": image, "template": templates})),
+    }
+    save(root, old, &map)
+}
+
+fn save(root: &Path, old: Option<Vec<u8>>, map: &Map<String, Value>) -> Result<(), Error> {
     let folder = root.join("ventoy");
     fs::create_dir_all(&folder)?;
     let create = |name: &str, data: &[u8]| -> Result<(), Error> {
@@ -161,7 +236,7 @@ pub fn set_alias(root: &Path, image: &str, alias: &str) -> Result<(), Error> {
             .ok_or_else(|| invalid("too many backups in the ventoy folder"))?;
         create(&name, &old)?;
     }
-    let data = serde_json::to_vec_pretty(&map).map_err(|e| Error::Config(e.to_string()))?;
+    let data = serde_json::to_vec_pretty(map).map_err(|e| Error::Config(e.to_string()))?;
     let partial = "ventoy.json.bootloom-part";
     let result = create(partial, &data).and_then(|()| {
         fs::rename(folder.join(partial), folder.join("ventoy.json")).map_err(Error::from)
