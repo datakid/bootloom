@@ -438,7 +438,7 @@ dependencies = [
 
 [[package]]
 name = "bootloom"
-version = "0.4.0-alpha.2"
+version = "0.5.0-alpha.1"
 dependencies = [
  "bootloom-core",
  "eframe",
@@ -448,7 +448,7 @@ dependencies = [
 
 [[package]]
 name = "bootloom-cli"
-version = "0.4.0-alpha.2"
+version = "0.5.0-alpha.1"
 dependencies = [
  "bootloom-core",
  "clap",
@@ -457,7 +457,7 @@ dependencies = [
 
 [[package]]
 name = "bootloom-core"
-version = "0.4.0-alpha.2"
+version = "0.5.0-alpha.1"
 dependencies = [
  "rusqlite",
  "serde",

@@ -70,7 +70,7 @@ fn run() -> Result<ExitCode, Error> {
         }
         Action::Answer { profiles, name } => {
             let set = profile::Set::load(&profiles)?;
-            serde_json::to_value(profile::windows_answer(&set.resolve(&name)?)?)?
+            serde_json::to_value(profile::answer(&set.resolve(&name)?)?)?
         }
         Action::Attach {
             profiles,

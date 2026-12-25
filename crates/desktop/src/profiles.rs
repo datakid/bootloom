@@ -1,4 +1,4 @@
-use bootloom_core::profile::{windows_answer, Profile, Set};
+use bootloom_core::profile::{answer, Profile, Set};
 use eframe::egui;
 use std::path::PathBuf;
 
@@ -121,7 +121,7 @@ impl Editor {
             self.select(i);
         }
         let Some(current) = self.draft.profiles.get(self.selected).cloned() else {
-            ui.label("A profile presets language, keyboard, time zone and computer name for Windows Setup.");
+            ui.label("A profile presets language, keyboard, time zone and computer name for an installer.");
             return;
         };
         ui.separator();
@@ -159,6 +159,32 @@ impl Editor {
                         }
                     });
                 ui.end_row();
+                ui.label("System");
+                let mut kind = edited.target.clone();
+                egui::ComboBox::from_id_salt("target")
+                    .selected_text(kind.as_deref().unwrap_or(if edited.extends.is_some() {
+                        inherited.kind()
+                    } else {
+                        "windows"
+                    }))
+                    .show_ui(ui, |ui| {
+                        for value in ["windows", "debian", "ubuntu", "fedora"] {
+                            ui.selectable_value(&mut kind, Some(value.into()), value);
+                        }
+                    });
+                edited.target = kind;
+                ui.end_row();
+                let system = edited
+                    .target
+                    .as_deref()
+                    .unwrap_or(inherited.kind())
+                    .to_owned();
+                let windows = system == "windows";
+                let (keys, zone) = if windows {
+                    ("0409:00000409", "UTC")
+                } else {
+                    ("us", "Africa/Cairo")
+                };
                 let mut field = |label: &str, value: &mut Option<String>, from, example: &str| {
                     ui.label(label);
                     let mut text = value.clone().unwrap_or_default();
@@ -174,41 +200,40 @@ impl Editor {
                     }
                     ui.end_row();
                 };
-                field(
-                    "Architecture",
-                    &mut edited.architecture,
-                    inherited.architecture,
-                    "amd64",
-                );
-                field(
-                    "Computer name",
-                    &mut edited.computer_name,
-                    inherited.computer_name,
-                    "LAB-01",
-                );
-                field(
-                    "Display language",
-                    &mut edited.ui_language,
-                    inherited.ui_language,
-                    "en-US",
-                );
+                if windows {
+                    field(
+                        "Architecture",
+                        &mut edited.architecture,
+                        inherited.architecture,
+                        "amd64",
+                    );
+                    field(
+                        "Display language",
+                        &mut edited.ui_language,
+                        inherited.ui_language,
+                        "en-US",
+                    );
+                }
+                if system != "ubuntu" {
+                    field(
+                        "Computer name",
+                        &mut edited.computer_name,
+                        inherited.computer_name,
+                        "LAB-01",
+                    );
+                }
                 field(
                     "Region format",
                     &mut edited.locale,
                     inherited.locale,
                     "en-US",
                 );
-                field(
-                    "Keyboard",
-                    &mut edited.keyboard,
-                    inherited.keyboard,
-                    "0409:00000409",
-                );
+                field("Keyboard", &mut edited.keyboard, inherited.keyboard, keys);
                 field(
                     "Time zone",
                     &mut edited.time_zone,
                     inherited.time_zone,
-                    "UTC",
+                    zone,
                 );
                 ui.label("");
                 delete = ui.button("Delete profile").clicked();
@@ -235,7 +260,7 @@ impl Editor {
         }
         ui.separator();
         let name = &self.draft.profiles[self.selected].name;
-        match self.draft.resolve(name).and_then(|p| windows_answer(&p)) {
+        match self.draft.resolve(name).and_then(|p| answer(&p)) {
             Ok(xml) => {
                 ui.label("Answer file preview");
                 ui.add(

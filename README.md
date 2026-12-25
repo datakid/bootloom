@@ -25,7 +25,10 @@ Downloads for Windows x64 and Linux x64 are on the Releases page. The Linux buil
 
 ## Setup profiles (experimental)
 
-A profile file is JSON with `schema` 1 and a list of profiles; see [examples/profiles.json](examples/profiles.json). A profile may set `architecture` (`amd64` default, or `arm64`), `computer_name`, `ui_language`, `locale`, `keyboard` and `time_zone` (a Windows time zone name), and may `extends` another profile. Unknown fields are rejected, so passwords and keys cannot be stored. Cycles, missing parents and duplicate names are refused.
+`target` picks the installer: `windows` (default), `debian` (preseed), `ubuntu` (autoinstall) or `fedora` (kickstart). Linux profiles use `en-US` style locales, keyboard layout codes such as `us` and IANA time zones; Ubuntu cannot set a computer name, and every Ubuntu screen stays interactive. A profile can only extend one for the same system. Linux files set no disk or account, and none has been tested in an installer. Kickstart works with Fedora's network and server installers, not live images. The app cannot tell which system an ISO contains, so match the profile yourself. Version 2 profile files cannot be read by releases before 0.5.
+
+
+A profile file is JSON with `schema` 2 (1 is still read) and a list of profiles; see [examples/profiles.json](examples/profiles.json). A Windows profile may set `architecture` (`amd64` default, or `arm64`), `computer_name`, `ui_language`, `locale`, `keyboard` and `time_zone` (a Windows time zone name), and may `extends` another profile. Unknown fields are rejected, so passwords and keys cannot be stored. Cycles, missing parents and duplicate names are refused.
 
 In the app, the **Profiles** page creates, renames, deletes and previews profiles; inherited values show as hints. Changes apply after **Save**, to `profiles.json` in the Bootloom data folder. The **Drive** page attaches a saved profile to an ISO or WIM and detaches templates. Choose Windows images only: the app cannot tell what an ISO contains.
 
@@ -83,6 +86,10 @@ Linux needs `libxkbcommon-dev libwayland-dev pkg-config`, util-linux `lsblk` and
 - `clap`: CLI arguments.
 - `thiserror`: error types.
 - `tempfile`: tests only.
+
+## Testing on Windows
+
+See [docs/TESTING-WINDOWS.md](docs/TESTING-WINDOWS.md). The Windows download includes the test script.
 
 ## Project notes
 

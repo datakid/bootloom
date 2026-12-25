@@ -1,7 +1,8 @@
 {
-  "schema": 1,
+  "schema": 2,
   "profiles": [
     { "name": "base", "ui_language": "en-US", "locale": "en-US", "keyboard": "0409:00000409", "time_zone": "UTC" },
-    { "name": "cairo-lab", "extends": "base", "computer_name": "LAB-01", "time_zone": "Egypt Standard Time" }
+    { "name": "cairo-lab", "extends": "base", "computer_name": "LAB-01", "time_zone": "Egypt Standard Time" },
+    { "name": "cairo-debian", "target": "debian", "computer_name": "lab-02", "locale": "en-US", "keyboard": "us", "time_zone": "Africa/Cairo" }
   ]
 }

@@ -5,7 +5,8 @@ use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
 use std::path::Path;
 
-const SCHEMA: u32 = 1;
+const SCHEMA: u32 = 2;
+const TARGETS: [&str; 4] = ["windows", "debian", "ubuntu", "fedora"];
 const LIMIT: u64 = 256 * 1024;
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
@@ -13,6 +14,7 @@ const LIMIT: u64 = 256 * 1024;
 pub struct Profile {
     pub name: String,
     pub extends: Option<String>,
+    pub target: Option<String>,
     pub architecture: Option<String>,
     pub computer_name: Option<String>,
     pub ui_language: Option<String>,
@@ -44,6 +46,10 @@ fn check(profile: &Profile) -> Result<(), Error> {
     if profile.name.len() > 40 || !word(&profile.name, "-_") {
         return fail("name");
     }
+    let target = profile.kind();
+    if !TARGETS.contains(&target) {
+        return fail("target");
+    }
     if let Some(value) = &profile.architecture {
         if !["amd64", "arm64"].contains(&value.as_str()) {
             return fail("architecture");
@@ -74,7 +80,7 @@ fn check(profile: &Profile) -> Result<(), Error> {
     if profile
         .time_zone
         .as_ref()
-        .is_some_and(|v| v.len() > 64 || !word(v, " .()+-_"))
+        .is_some_and(|v| v.len() > 64 || !word(v, " .()+-_/"))
     {
         return fail("time_zone");
     }
@@ -99,7 +105,10 @@ impl Set {
         if raw.len() as u64 > LIMIT {
             return Err(bad("file is over 256 KiB".into()));
         }
-        let set: Self = serde_json::from_slice(&raw).map_err(|e| bad(e.to_string()))?;
+        let mut set: Self = serde_json::from_slice(&raw).map_err(|e| bad(e.to_string()))?;
+        if set.schema == 1 {
+            set.schema = SCHEMA;
+        }
         set.validate()?;
         Ok(set)
     }
@@ -116,7 +125,7 @@ impl Set {
             }
         }
         for profile in &self.profiles {
-            self.resolve(&profile.name)?;
+            check(&self.resolve(&profile.name)?)?;
         }
         Ok(())
     }
@@ -185,6 +194,12 @@ impl Set {
                 .iter()
                 .find(|p| p.name == current)
                 .ok_or_else(|| bad(format!("no profile named {current}")))?;
+            if let (Some(a), Some(b)) = (&out.target, &p.target) {
+                if a != b {
+                    return Err(bad(format!("{name}: cannot extend a {b} profile")));
+                }
+            }
+            out.target = out.target.or_else(|| p.target.clone());
             out.architecture = out.architecture.or_else(|| p.architecture.clone());
             out.computer_name = out.computer_name.or_else(|| p.computer_name.clone());
             out.ui_language = out.ui_language.or_else(|| p.ui_language.clone());
@@ -214,8 +229,84 @@ fn component(name: &str, architecture: &str, body: &str) -> String {
     )
 }
 
-pub fn windows_answer(p: &Profile) -> Result<String, Error> {
+impl Profile {
+    pub fn kind(&self) -> &str {
+        self.target.as_deref().unwrap_or("windows")
+    }
+
+    pub fn extension(&self) -> &'static str {
+        match self.kind() {
+            "debian" | "fedora" => "cfg",
+            "ubuntu" => "yaml",
+            _ => "xml",
+        }
+    }
+}
+
+pub fn answer(p: &Profile) -> Result<String, Error> {
     check(p)?;
+    if p.kind() == "windows" {
+        windows(p)
+    } else {
+        linux(p)
+    }
+}
+
+fn linux(p: &Profile) -> Result<String, Error> {
+    let fail = |reason: &str| Err(bad(format!("{}: {reason}", p.name)));
+    if p.architecture.is_some() || p.ui_language.is_some() {
+        return fail("architecture and display language apply to Windows only");
+    }
+    let locale = match p.locale.as_deref().map(|v| v.split_once('-')) {
+        None => None,
+        Some(Some((l, r))) if word(l, "") && word(r, "") => Some(format!("{l}_{r}.UTF-8")),
+        Some(_) => return fail("locale must look like en-US"),
+    };
+    let keyboard = p.keyboard.as_deref();
+    if keyboard.is_some_and(|k| k.len() > 3 || !k.bytes().all(|b| b.is_ascii_lowercase())) {
+        return fail("keyboard must be a layout code such as us");
+    }
+    let zone = p.time_zone.as_deref();
+    if zone.is_some_and(|z| z.contains(' ')) {
+        return fail("time zone must be an IANA name such as Africa/Cairo");
+    }
+    let host = p.computer_name.as_deref();
+    let kind = p.kind();
+    if kind == "ubuntu" && host.is_some() {
+        return fail("Ubuntu sets the computer name together with the account");
+    }
+    if locale.is_none() && keyboard.is_none() && zone.is_none() && host.is_none() {
+        return fail("sets nothing");
+    }
+    let line = |value: Option<&str>, before: &str, after: &str| {
+        value.map_or_else(String::new, |v| format!("{before}{v}{after}\n"))
+    };
+    let locale = locale.as_deref();
+    Ok(match kind {
+        "debian" => format!(
+            "#_preseed_V1\n{}{}{}{}",
+            line(locale, "d-i debian-installer/locale string ", ""),
+            line(keyboard, "d-i keyboard-configuration/xkb-keymap select ", ""),
+            line(host, "d-i netcfg/hostname string ", ""),
+            line(zone, "d-i time/zone string ", ""),
+        ),
+        "fedora" => format!(
+            "graphical\n{}{}{}{}",
+            line(locale, "lang ", ""),
+            line(keyboard, "keyboard --xlayouts='", "'"),
+            line(zone, "timezone ", ""),
+            line(host, "network --hostname=", ""),
+        ),
+        _ => format!(
+            "#cloud-config\nautoinstall:\n  version: 1\n  interactive-sections:\n    - \"*\"\n{}{}{}",
+            line(locale, "  locale: \"", "\""),
+            line(keyboard, "  keyboard:\n    layout: \"", "\""),
+            line(zone, "  timezone: \"", "\""),
+        ),
+    })
+}
+
+fn windows(p: &Profile) -> Result<String, Error> {
     let arch = p.architecture.as_deref().unwrap_or("amd64");
     let language = [
         ("InputLocale", &p.keyboard),
@@ -270,18 +361,18 @@ fn write_new(file: &Path, data: &[u8]) -> Result<(), Error> {
 }
 
 pub fn attach(drive: &Path, image: &str, profile: &Profile) -> Result<String, Error> {
-    let xml = windows_answer(profile)?;
+    let text = answer(profile)?;
     ventoy::require(drive, image)?;
     let folder = drive.join("ventoy").join("script");
     fs::create_dir_all(&folder)?;
-    let name = format!("bootloom-{}.xml", profile.name);
+    let name = format!("bootloom-{}.{}", profile.name, profile.extension());
     let file = folder.join(&name);
     let old = file
         .symlink_metadata()
         .is_ok()
         .then(|| fs::read(&file))
         .transpose()?;
-    if old.as_deref() != Some(xml.as_bytes()) {
+    if old.as_deref() != Some(text.as_bytes()) {
         if let Some(old) = &old {
             let backup = (1..1000)
                 .map(|n| folder.join(format!("{name}.bak-{n}")))
@@ -291,7 +382,7 @@ pub fn attach(drive: &Path, image: &str, profile: &Profile) -> Result<String, Er
         }
         let partial = folder.join(format!("{name}.part"));
         let _ = fs::remove_file(&partial);
-        write_new(&partial, xml.as_bytes())?;
+        write_new(&partial, text.as_bytes())?;
         fs::rename(partial, &file)?;
     }
     let created = old.is_none();

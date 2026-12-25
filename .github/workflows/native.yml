@@ -29,12 +29,20 @@ jobs:
           for f in bootloom bootloom-cli; do
             if [ "$RUNNER_OS" = Windows ]; then cp target/release/$f.exe out/; else cp target/release/$f out/; fi
           done
-          cp README.md out/
+          cp README.md examples/profiles.json docs/TESTING-WINDOWS.md out/
+          if [ "$RUNNER_OS" = Windows ]; then cp scripts/test-windows.ps1 out/; fi
           if [ "$RUNNER_OS" = Windows ]; then 7z a bootloom-windows-x64.zip ./out/*; else tar -czf bootloom-linux-x64.tar.gz -C out .; fi
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Expand-Archive bootloom-windows-x64.zip kit
+          powershell -ExecutionPolicy Bypass -File kit\test-windows.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: bootloom-${{ runner.os }}
-          path: bootloom-*
+          path: |
+            bootloom-*.zip
+            bootloom-*.tar.gz
           if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v')

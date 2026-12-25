@@ -32,7 +32,7 @@ impl Panel {
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, profiles: &Set) {
-        ui.label("Open the root folder of a Ventoy drive to see its menu, rename entries and attach Windows profiles.");
+        ui.label("Open the root folder of a Ventoy drive to see its menu, rename entries and attach setup profiles.");
         ui.horizontal(|ui| {
             if ui.button("Open drive…").clicked() {
                 if let Some(root) = rfd::FileDialog::new().pick_folder() {
@@ -98,20 +98,22 @@ impl Panel {
                     });
                 }
                 let lower = image.path.to_ascii_lowercase();
-                if !(lower.ends_with(".iso") || lower.ends_with(".wim")) {
+                if !lower.ends_with(".iso") && !lower.ends_with(".wim") {
                     return;
                 }
                 ui.horizontal(|ui| {
                     let chosen = self.chosen.entry(image.path.clone()).or_default();
                     egui::ComboBox::from_id_salt(&image.path)
                         .selected_text(if chosen.is_empty() {
-                            "Windows profile"
+                            "Setup profile"
                         } else {
                             chosen.as_str()
                         })
                         .show_ui(ui, |ui| {
                             for p in &profiles.profiles {
-                                ui.selectable_value(chosen, p.name.clone(), &p.name);
+                                let kind = profiles.resolve(&p.name).map(|r| r.kind().to_owned());
+                                let label = format!("{} ({})", p.name, kind.unwrap_or_default());
+                                ui.selectable_value(chosen, p.name.clone(), label);
                             }
                         });
                     if ui
