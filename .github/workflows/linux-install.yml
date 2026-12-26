@@ -1,0 +1,21 @@
+name: linux-install
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - crates/core/src/profile.rs
+      - scripts/test-debian-install.sh
+      - .github/workflows/linux-install.yml
+permissions:
+  contents: read
+jobs:
+  debian:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - run: cargo build --locked --release -p bootloom-cli
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils cpio jq && sudo chmod 666 /dev/kvm
+      - run: scripts/test-debian-install.sh target/release/bootloom-cli
