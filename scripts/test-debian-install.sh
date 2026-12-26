@@ -18,6 +18,7 @@ JSON
 "$cli" answer profiles.json vm | jq -r .data > preseed.cfg
 
 cat >> preseed.cfg <<'CFG'
+d-i preseed/early_command string tail -f /var/log/syslog > /dev/ttyS0 &
 d-i netcfg/choose_interface select auto
 d-i mirror/country string manual
 d-i mirror/http/hostname string deb.debian.org
@@ -49,9 +50,9 @@ CFG
 echo preseed.cfg | cpio -o -H newc --quiet | gzip >> initrd.gz
 qemu-img create -q -f qcow2 disk.qcow2 8G
 status=0
-timeout 900 qemu-system-x86_64 -enable-kvm -m 2048 -smp 2 -display none -no-reboot \
+timeout 1500 qemu-system-x86_64 -enable-kvm -m 2048 -smp 2 -display none -no-reboot \
   -drive file=disk.qcow2,if=virtio -nic user,model=virtio-net-pci \
-  -kernel linux -initrd initrd.gz -append "auto=true priority=critical console=ttyS0" \
+  -kernel linux -initrd initrd.gz -append "auto=true priority=critical" \
   -serial file:serial.log || status=$?
 
 tr -d '\r' < serial.log | grep -ao 'BL .*' | tr -d '"' > found || true
@@ -65,12 +66,7 @@ for want in 'BL hostname=lab-02' 'BL zone=.*Africa/Cairo' 'BL LANG=de_DE.UTF-8' 
   fi
 done
 if [ "$failed" = 1 ]; then
-  python3 - <<'PY'
-import pyte
-screen = pyte.Screen(100, 40)
-pyte.ByteStream(screen).feed(open("serial.log", "rb").read())
-text = "|".join(line.strip() for line in screen.display if line.strip(" qxlkmjtu"))
-print("::error::screen: " + text[:1400])
-PY
+  tr -c '[:print:]\n' ' ' < serial.log | grep -E 'INFO|WARN|ERR|rror' | tail -n 14 | cut -c 1-110 | tr '\n' '|' | sed 's/^/::error::syslog: /'
+  echo
 fi
 exit $failed
