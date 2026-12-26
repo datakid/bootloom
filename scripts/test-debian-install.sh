@@ -58,17 +58,18 @@ vm=$!
 shot() {
   echo "screendump $PWD/screen.ppm" | socat -t3 - unix-connect:monitor.sock > /dev/null || true
   sleep 3
-  text=$(tesseract screen.ppm - 2>/dev/null | tr '\n' '|' | tr -s ' |' | cut -c 1-900 || true)
-  echo "::warning::screen at $1 ($(stat -c %s serial.log) serial bytes, image $(stat -c %s screen.ppm 2>/dev/null || echo none)): $text"
+  convert screen.ppm -resize 640x480 -colorspace gray -depth 4 -strip small.png || true
+  echo "::warning::PNG $1 $(base64 -w0 small.png)"
+  echo "::warning::serial $(tr -cd '[:print:]\n' < serial.log | tail -c 900 | tr '\n' '|')"
 }
-for i in $(seq 72); do
+for i in $(seq 36); do
   kill -0 "$vm" 2>/dev/null || break
   sleep 10
-  if [ "$i" = 18 ]; then shot "3 minutes"; fi
+  if [ "$i" = 18 ]; then shot early; fi
 done
 if kill -0 "$vm" 2>/dev/null; then
   status=timeout
-  shot "12 minutes"
+  shot late
   kill "$vm"
 fi
 wait "$vm" || true
