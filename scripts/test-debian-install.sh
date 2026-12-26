@@ -49,7 +49,7 @@ CFG
 echo preseed.cfg | cpio -o -H newc --quiet | gzip >> initrd.gz
 qemu-img create -q -f qcow2 disk.qcow2 8G
 status=0
-timeout 1500 qemu-system-x86_64 -enable-kvm -m 2048 -smp 2 -display none -no-reboot \
+timeout 900 qemu-system-x86_64 -enable-kvm -m 2048 -smp 2 -display none -no-reboot \
   -drive file=disk.qcow2,if=virtio -nic user,model=virtio-net-pci \
   -kernel linux -initrd initrd.gz -append "auto=true priority=critical console=ttyS0" \
   -serial file:serial.log || status=$?
@@ -65,7 +65,12 @@ for want in 'BL hostname=lab-02' 'BL zone=.*Africa/Cairo' 'BL LANG=de_DE.UTF-8' 
   fi
 done
 if [ "$failed" = 1 ]; then
-  sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' serial.log | tr -c '[:print:]\n' ' ' | tr -s ' ' | grep -v '^ *$' | tail -c 1500 | tr '\n' '|' | sed 's/^/::error::screen: /'
-  echo
+  python3 - <<'PY'
+import pyte
+screen = pyte.Screen(100, 40)
+pyte.ByteStream(screen).feed(open("serial.log", "rb").read())
+text = "|".join(line.strip() for line in screen.display if line.strip(" qxlkmjtu"))
+print("::error::screen: " + text[:1400])
+PY
 fi
 exit $failed
