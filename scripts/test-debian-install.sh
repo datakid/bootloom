@@ -52,20 +52,24 @@ qemu-img create -q -f qcow2 disk.qcow2 8G
 status=0
 qemu-system-x86_64 -enable-kvm -m 2048 -smp 2 -display none -no-reboot \
   -drive file=disk.qcow2,if=virtio -nic user,model=virtio-net-pci \
-  -kernel linux -initrd initrd.gz -append "auto=true priority=critical" \
+  -kernel linux -initrd initrd.gz -append "auto=true priority=critical consoleblank=0" \
   -monitor unix:monitor.sock,server,nowait -serial file:serial.log &
 vm=$!
-for _ in $(seq 108); do
+shot() {
+  echo "screendump $PWD/screen.ppm" | socat -t3 - unix-connect:monitor.sock > /dev/null || true
+  sleep 3
+  text=$(tesseract screen.ppm - 2>/dev/null | tr '\n' '|' | tr -s ' |' | cut -c 1-900 || true)
+  echo "::warning::screen at $1 ($(stat -c %s serial.log) serial bytes, image $(stat -c %s screen.ppm 2>/dev/null || echo none)): $text"
+}
+for i in $(seq 72); do
   kill -0 "$vm" 2>/dev/null || break
   sleep 10
+  if [ "$i" = 18 ]; then shot "3 minutes"; fi
 done
 if kill -0 "$vm" 2>/dev/null; then
   status=timeout
-  echo "screendump screen.ppm" | socat - unix-connect:monitor.sock > /dev/null
-  sleep 5
+  shot "12 minutes"
   kill "$vm"
-  text=$(tesseract screen.ppm - 2>/dev/null | grep -v '^ *$' | tr '\n' '|' | cut -c 1-900)
-  echo "::error::screen after 18 minutes ($(stat -c %s serial.log) serial bytes): $text"
 fi
 wait "$vm" || true
 
