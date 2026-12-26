@@ -50,10 +50,24 @@ CFG
 echo preseed.cfg | cpio -o -H newc --quiet | gzip >> initrd.gz
 qemu-img create -q -f qcow2 disk.qcow2 8G
 status=0
-timeout 1500 qemu-system-x86_64 -enable-kvm -m 2048 -smp 2 -display none -no-reboot \
+qemu-system-x86_64 -enable-kvm -m 2048 -smp 2 -display none -no-reboot \
   -drive file=disk.qcow2,if=virtio -nic user,model=virtio-net-pci \
   -kernel linux -initrd initrd.gz -append "auto=true priority=critical" \
-  -serial file:serial.log || status=$?
+  -monitor unix:monitor.sock,server,nowait -serial file:serial.log &
+vm=$!
+for _ in $(seq 108); do
+  kill -0 "$vm" 2>/dev/null || break
+  sleep 10
+done
+if kill -0 "$vm" 2>/dev/null; then
+  status=timeout
+  echo "screendump screen.ppm" | socat - unix-connect:monitor.sock > /dev/null
+  sleep 5
+  kill "$vm"
+  text=$(tesseract screen.ppm - 2>/dev/null | grep -v '^ *$' | tr '\n' '|' | cut -c 1-900)
+  echo "::error::screen after 18 minutes ($(stat -c %s serial.log) serial bytes): $text"
+fi
+wait "$vm" || true
 
 tr -d '\r' < serial.log | grep -ao 'BL .*' | tr -d '"' > found || true
 failed=0
@@ -66,7 +80,7 @@ for want in 'BL hostname=lab-02' 'BL zone=.*Africa/Cairo' 'BL LANG=de_DE.UTF-8' 
   fi
 done
 if [ "$failed" = 1 ]; then
-  tr -c '[:print:]\n' ' ' < serial.log | grep -E 'INFO|WARN|ERR|rror' | tail -n 14 | cut -c 1-110 | tr '\n' '|' | sed 's/^/::error::syslog: /'
+  grep -a -E 'INFO|WARN|ERR|rror' serial.log | tr -cd '[:print:]\n' | tail -n 14 | cut -c 1-110 | tr '\n' '|' | sed 's/^/::error::syslog: /' || true
   echo
 fi
 exit $failed
