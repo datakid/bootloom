@@ -18,7 +18,6 @@ JSON
 "$cli" answer profiles.json vm | jq -r .data > preseed.cfg
 
 cat >> preseed.cfg <<'CFG'
-d-i preseed/early_command string tail -f /var/log/syslog > /dev/ttyS0 &
 d-i netcfg/choose_interface select auto
 d-i mirror/country string manual
 d-i mirror/http/hostname string deb.debian.org
@@ -62,7 +61,7 @@ shot() {
   echo "::warning::PNG $1 $(base64 -w0 small.png)"
   echo "::warning::serial $(tr -cd '[:print:]\n' < serial.log | tail -c 900 | tr '\n' '|')"
 }
-for i in $(seq 36); do
+for i in $(seq 90); do
   kill -0 "$vm" 2>/dev/null || break
   sleep 10
   if [ "$i" = 18 ]; then shot early; fi
