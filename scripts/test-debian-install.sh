@@ -43,7 +43,7 @@ d-i grub-installer/only_debian boolean true
 d-i grub-installer/bootdev string /dev/vda
 d-i finish-install/reboot_in_progress note
 d-i debian-installer/exit/poweroff boolean true
-d-i preseed/late_command string { echo "BL hostname=$(cat /target/etc/hostname)"; echo "BL zone=$(readlink /target/etc/localtime)"; grep '^LANG=' /target/etc/default/locale | sed 's/^/BL /'; grep '^XKBLAYOUT=' /target/etc/default/keyboard | sed 's/^/BL /'; echo "BL done"; } > /dev/ttyS0
+d-i preseed/late_command string { echo "BL hostname=$(cat /target/etc/hostname)"; echo "BL zone=$(readlink /target/etc/localtime)"; grep '^LANG=' /target/etc/default/locale | sed 's/^/BL /'; grep '^XKBLAYOUT=' /target/etc/default/keyboard | sed 's/^/BL /'; [ -f /target/etc/default/keyboard ] || echo "BL nokeyboardfile"; echo "BL done"; } > /dev/ttyS0
 CFG
 
 echo preseed.cfg | cpio -o -H newc --quiet | gzip >> initrd.gz
@@ -84,6 +84,7 @@ for want in 'BL hostname=lab-02' 'BL zone=.*Africa/Cairo' 'BL LANG=de_DE.UTF-8' 
   fi
 done
 if [ "$failed" = 1 ]; then
+  echo "::warning::found: $(tr '\n' '|' < found)"
   grep -a -E 'INFO|WARN|ERR|rror' serial.log | tr -cd '[:print:]\n' | tail -n 14 | cut -c 1-110 | tr '\n' '|' | sed 's/^/::error::syslog: /' || true
   echo
 fi
