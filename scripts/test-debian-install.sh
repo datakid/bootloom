@@ -39,6 +39,7 @@ d-i partman/confirm_nooverwrite boolean true
 tasksel tasksel/first multiselect
 d-i pkgsel/upgrade select none
 d-i pkgsel/include string keyboard-configuration console-setup
+d-i keyboard-configuration/variant select German
 popularity-contest popularity-contest/participate boolean false
 d-i grub-installer/only_debian boolean true
 d-i grub-installer/bootdev string /dev/vda
