@@ -64,9 +64,11 @@ ubuntu)
     layout:
       name: direct
   shutdown: poweroff
-  late-commands:
-    - |
-      { sed -n 's/^LANG=/BL LANG=/p' /target/etc/default/locale; sed -n 's/^XKBLAYOUT=/BL XKBLAYOUT=/p' /target/etc/default/keyboard; echo "BL zone=\$(readlink /target/etc/localtime)"; echo "BL done"; } > /dev/ttyS0
+  user-data:
+    runcmd:
+      - |
+        { grep -hs '^LANG=' /etc/locale.conf /etc/default/locale | head -n 1 | sed 's/^/BL /'; sed -n 's/^XKBLAYOUT=/BL XKBLAYOUT=/p' /etc/default/keyboard; echo "BL zone=\$(readlink /etc/localtime)"; echo "BL done"; } > /dev/ttyS0
+        poweroff
 CFG
   fi
   : > meta-data
@@ -98,6 +100,12 @@ if kill -0 "$vm" 2>/dev/null; then
   kill "$vm"
 fi
 wait "$vm" || true
+
+if [ "$distro" = ubuntu ] && [ "$mode" = full ]; then
+  : > serial.log
+  timeout 600 qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 -display none -no-reboot \
+    -drive file=disk.qcow2,if=virtio -nic user,model=virtio-net-pci -serial file:serial.log || running=yes
+fi
 
 if [ "$mode" = safety ]; then
   qemu-img convert -O raw disk.qcow2 disk.raw
