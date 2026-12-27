@@ -25,7 +25,15 @@ Downloads for Windows x64 and Linux x64 are on the Releases page. The Linux buil
 
 ## Setup profiles (experimental)
 
-`target` picks the installer: `windows` (default), `debian` (preseed), `ubuntu` (autoinstall) or `fedora` (kickstart). Linux profiles use `en-US` style locales, keyboard layout codes such as `us` and IANA time zones; Ubuntu cannot set a computer name, and every Ubuntu screen stays interactive. A profile can only extend one for the same system. Linux files set no disk or account. A Debian profile has passed a virtual-machine install (Debian 13 network installer, without Ventoy): computer name, time zone, `de-DE` language and `de` keyboard. The keyboard variant is filled in for `de` and `us` only, so other layouts may prompt for it. Ubuntu and Fedora files have not been run. Kickstart works with Fedora's network and server installers, not live images. The app cannot tell which system an ISO contains, so match the profile yourself. Version 2 profile files cannot be read by releases before 0.5.
+`target` picks the installer: `windows` (default), `debian` (preseed), `ubuntu` (autoinstall) or `fedora` (kickstart). Linux profiles use `en-US` style locales, keyboard layout codes such as `us` and IANA time zones; Ubuntu cannot set a computer name, and every Ubuntu screen stays interactive. A profile can only extend one for the same system. Linux files set no disk or account. CI installs each system in a virtual machine with a `de-DE`, `de` keyboard, `Africa/Cairo` profile and checks the installed result:
+
+| System | Installer used | Checked on the installed system |
+|---|---|---|
+| Debian 13 | network installer | language, keyboard, time zone, computer name |
+| Ubuntu 26.04 | live server ISO | language, keyboard, time zone (after first boot) |
+| Fedora 45 | network installer | language, keyboard, time zone |
+
+For these installs the test adds account and disk answers of its own. For Ubuntu it also removes `interactive-sections`, so the interactive screens' defaults are not what is measured. Separate runs boot each unmodified file and confirm the installer waits with the disk still blank. All of this boots the installer directly, **without Ventoy**, and desktop editions were not tested. The Debian keyboard variant is filled in for `de` and `us` only (`us` is untested), so other layouts may prompt for it. Kickstart works with Fedora's network and server installers, not live images. The app cannot tell which system an ISO contains, so match the profile yourself. Version 2 profile files cannot be read by releases before 0.5.
 
 
 A profile file is JSON with `schema` 2 (1 is still read) and a list of profiles; see [examples/profiles.json](examples/profiles.json). A Windows profile may set `architecture` (`amd64` default, or `arm64`), `computer_name`, `ui_language`, `locale`, `keyboard` and `time_zone` (a Windows time zone name), and may `extends` another profile. Unknown fields are rejected, so passwords and keys cannot be stored. Cycles, missing parents and duplicate names are refused.
