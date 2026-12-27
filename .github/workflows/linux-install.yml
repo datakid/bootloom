@@ -6,6 +6,7 @@ on:
     paths:
       - crates/core/src/profile.rs
       - scripts/test-debian-install.sh
+      - scripts/test-install.sh
       - .github/workflows/linux-install.yml
 permissions:
   contents: read
@@ -19,3 +20,22 @@ jobs:
       - run: cargo build --locked --release -p bootloom-cli
       - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils cpio jq socat imagemagick && sudo chmod 666 /dev/kvm
       - run: scripts/test-debian-install.sh target/release/bootloom-cli
+  others:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { distro: ubuntu, mode: full }
+          - { distro: fedora, mode: full }
+          - { distro: ubuntu, mode: safety }
+          - { distro: fedora, mode: safety }
+          - { distro: debian, mode: safety }
+    name: ${{ matrix.distro }}-${{ matrix.mode }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - run: cargo build --locked --release -p bootloom-cli
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils cpio jq socat imagemagick libarchive-tools cloud-image-utils && sudo chmod 666 /dev/kvm
+      - run: scripts/test-install.sh target/release/bootloom-cli ${{ matrix.distro }} ${{ matrix.mode }}
