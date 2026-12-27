@@ -14,8 +14,10 @@ It works only in a temporary folder and writes `test-report.txt`.
 
 ## 2. The app
 
-Run `bootloom.exe`. Windows may warn because it is unsigned.
+Run `bootloom-windows-x64-setup.exe` from the release page, then start Bootloom from the Start menu. Windows may warn because it is unsigned.
 
+- [ ] The installer, Start menu entry and window show the Bootloom icon.
+- [ ] Uninstalling from Windows Settings removes the app.
 - [ ] It opens with no console window behind it.
 - [ ] **Devices** shows your disks, and the Windows disk is marked System.
 - [ ] No console window flashes when you press **Refresh**.

@@ -1,4 +1,4 @@
-# Current state · 0.5.0-alpha.3 source
+# Current state · 0.5.0-alpha.4 source
 
 Build, clippy and tests run in CI on Windows and Linux. The desktop window has not been exercised by hand, and no physical drive or boot test has been done.
 

@@ -39,12 +39,21 @@ jobs:
         run: |
           Expand-Archive bootloom-windows-x64.zip kit
           powershell -ExecutionPolicy Bypass -File kit\test-windows.ps1
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          choco install innosetup -y --no-progress | Out-Null
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=$version" installer\bootloom.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          powershell -ExecutionPolicy Bypass -File scripts\test-installer.ps1 -Setup .\bootloom-windows-x64-setup.exe -Version $version
       - uses: actions/upload-artifact@v4
         with:
           name: bootloom-${{ runner.os }}
           path: |
             bootloom-*.zip
             bootloom-*.tar.gz
+            bootloom-*.exe
           if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v')
