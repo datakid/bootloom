@@ -40,6 +40,10 @@ The command line does the same with any profile file:
 
 The answer files contain no disk, account or product-key settings, so Windows Setup still asks for those. A `ui_language` must be present in the ISO. **No answer file from Bootloom has been tested in Windows Setup yet.** Try it in a virtual machine first.
 
+## If a write is interrupted
+
+A full drive makes the copy, rename or attach fail and removes the unfinished file. If the drive is pulled out or the app is killed during a copy, a `.bootloom-part` file can remain; delete it and copy again. CI tests the full-drive and leftover-file cases on a small Linux filesystem; pulling out a real stick has not been tested.
+
 ## What it does not do
 
 - No detection of the installed Ventoy version. Only `menu_alias` and `auto_install` are edited. Not yet tested on a real Ventoy drive.

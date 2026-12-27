@@ -50,7 +50,11 @@ pub fn copy_verified(
     let mut output = OpenOptions::new()
         .write(true)
         .create_new(true)
-        .open(&partial)?;
+        .open(&partial)
+        .map_err(|e| match e.kind() {
+            std::io::ErrorKind::AlreadyExists => Error::Partial(partial.display().to_string()),
+            _ => e.into(),
+        })?;
     let mut done = 0;
     let mut step = |n| {
         done += n;

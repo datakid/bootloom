@@ -1,8 +1,8 @@
-use crate::Error;
+use crate::{write_new, Error};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
-use std::fs::{self, OpenOptions};
-use std::io::{Read, Write};
+use std::fs;
+use std::io::Read;
 use std::path::Path;
 
 const LIMIT: u64 = 1024 * 1024;
@@ -224,25 +224,17 @@ pub fn set_template(root: &Path, image: &str, template: &str, on: bool) -> Resul
 fn save(root: &Path, old: Option<Vec<u8>>, map: &Map<String, Value>) -> Result<(), Error> {
     let folder = root.join("ventoy");
     fs::create_dir_all(&folder)?;
-    let create = |name: &str, data: &[u8]| -> Result<(), Error> {
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(folder.join(name))?;
-        file.write_all(data)?;
-        file.sync_all()?;
-        Ok(())
-    };
     if let Some(old) = old {
         let name = (1..1000)
             .map(|n| format!("ventoy.json.bak-{n}"))
             .find(|name| folder.join(name).symlink_metadata().is_err())
             .ok_or_else(|| invalid("too many backups in the ventoy folder"))?;
-        create(&name, &old)?;
+        write_new(&folder.join(name), &old)?;
     }
     let data = serde_json::to_vec_pretty(map).map_err(|e| Error::Config(e.to_string()))?;
     let partial = "ventoy.json.bootloom-part";
-    let result = create(partial, &data).and_then(|()| {
+    let _ = fs::remove_file(folder.join(partial));
+    let result = write_new(&folder.join(partial), &data).and_then(|()| {
         fs::rename(folder.join(partial), folder.join("ventoy.json")).map_err(Error::from)
     });
     if result.is_err() {

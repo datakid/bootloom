@@ -1,8 +1,8 @@
-# Current state · 0.5.0-alpha.2 source
+# Current state · 0.5.0-alpha.3 source
 
 Build, clippy and tests run in CI on Windows and Linux. The desktop window has not been exercised by hand, and no physical drive or boot test has been done.
 
-Added in 0.2: `crates/core/src/copy.rs`, a no-overwrite verified copy to a user-chosen folder, and `library.rs` (SQLite schema 1) with `crates/desktop/src/saved.rs` for the opt-in library. Open from the 0.2 milestone: disk-full and unplug tests, concurrency measurement. G1 evidence is not collected.
+Added in 0.2: `crates/core/src/copy.rs`, a no-overwrite verified copy to a user-chosen folder, and `library.rs` (SQLite schema 1) with `crates/desktop/src/saved.rs` for the opt-in library. `scripts/test-full-disk.sh` covers a full drive and leftover partial files in CI. Open from the 0.2 milestone: real unplug test, concurrency measurement. G1 evidence is not collected.
 
 0.3 (partial): `ventoy.rs` scans a mounted drive and edits `menu_alias` only. Open: version detection, compatibility matrix, real sanitized fixtures, interrupted-update recovery on virtual volumes, upstream license review.
 

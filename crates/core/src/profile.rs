@@ -1,8 +1,8 @@
-use crate::{ventoy, Error};
+use crate::{ventoy, write_new, Error};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
-use std::fs::{self, OpenOptions};
-use std::io::{Read, Write};
+use std::fs;
+use std::io::Read;
 use std::path::Path;
 
 const SCHEMA: u32 = 2;
@@ -357,13 +357,6 @@ fn windows(p: &Profile) -> Result<String, Error> {
         return Err(bad(format!("{} sets nothing", p.name)));
     }
     Ok(xml + "</unattend>\n")
-}
-
-fn write_new(file: &Path, data: &[u8]) -> Result<(), Error> {
-    let mut output = OpenOptions::new().write(true).create_new(true).open(file)?;
-    output.write_all(data)?;
-    output.sync_all()?;
-    Ok(())
 }
 
 pub fn attach(drive: &Path, image: &str, profile: &Profile) -> Result<String, Error> {

@@ -31,6 +31,8 @@ pub enum Error {
     InvalidDigest,
     #[error("Source changed during inspection; discard result and retry")]
     Changed,
+    #[error("An unfinished copy is there: {0}. Delete it and try again")]
+    Partial(String),
     #[error("A file with this name is already there; nothing was overwritten")]
     Exists,
     #[error("SHA-256 mismatch; the copy was discarded")]
@@ -55,6 +57,20 @@ pub struct Report {
     pub udf_marker: bool,
     pub mbr_signature: bool,
     pub gpt_signature: bool,
+}
+
+pub(crate) fn write_new(file: &std::path::Path, data: &[u8]) -> Result<(), Error> {
+    use std::io::Write;
+    let mut output = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(file)?;
+    let result = output.write_all(data).and_then(|()| output.sync_all());
+    if result.is_err() {
+        drop(output);
+        let _ = std::fs::remove_file(file);
+    }
+    result.map_err(Into::into)
 }
 
 pub fn reference(input: &str) -> Result<String, Error> {
