@@ -284,14 +284,9 @@ fn linux(p: &Profile) -> Result<String, Error> {
     let locale = locale.as_deref();
     Ok(match kind {
         "debian" => format!(
-            "#_preseed_V1\n{}{}{}{}{}",
+            "#_preseed_V1\n{}{}{}{}",
             line(locale, "d-i debian-installer/locale string ", ""),
             line(keyboard, "d-i keyboard-configuration/xkb-keymap select ", ""),
-            line(
-                keyboard,
-                "d-i keyboard-configuration/layoutcode string ",
-                "\nd-i keyboard-configuration/variantcode string",
-            ),
             line(host, "d-i netcfg/hostname string ", ""),
             line(zone, "d-i time/zone string ", ""),
         ),
