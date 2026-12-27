@@ -1,4 +1,4 @@
-# Current state · 0.5.0-alpha.1 source
+# Current state · 0.5.0-alpha.2 source
 
 Build, clippy and tests run in CI on Windows and Linux. The desktop window has not been exercised by hand, and no physical drive or boot test has been done.
 
@@ -8,7 +8,7 @@ Added in 0.2: `crates/core/src/copy.rs`, a no-overwrite verified copy to a user-
 
 0.4 (partial): `profile.rs` has schema 1 profiles, inheritance, validation, a Windows answer file with a reviewed fixture, and Ventoy attach/detach, exposed in the CLI. The desktop has an editor and Drive page attach/detach. Open: schema migrations (only one version exists), offline VM installation evidence.
 
-0.5 (partial): profile schema 2 adds Debian, Ubuntu and Fedora targets. No installer has run them; distribution versions are not pinned.
+0.5 (partial): profile schema 2 adds Debian, Ubuntu and Fedora targets. CI (`linux-install`) installs Debian 13 with a `de` profile and checks the result. Ubuntu and Fedora have not been run.
 
 ## Implemented in source
 

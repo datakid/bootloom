@@ -282,11 +282,17 @@ fn linux(p: &Profile) -> Result<String, Error> {
         value.map_or_else(String::new, |v| format!("{before}{v}{after}\n"))
     };
     let locale = locale.as_deref();
+    let variant = match keyboard {
+        Some("de") => Some("German"),
+        Some("us") => Some("English (US)"),
+        _ => None,
+    };
     Ok(match kind {
         "debian" => format!(
-            "#_preseed_V1\n{}{}{}{}",
+            "#_preseed_V1\n{}{}{}{}{}",
             line(locale, "d-i debian-installer/locale string ", ""),
             line(keyboard, "d-i keyboard-configuration/xkb-keymap select ", ""),
+            line(variant, "d-i keyboard-configuration/variant select ", ""),
             line(host, "d-i netcfg/hostname string ", ""),
             line(zone, "d-i time/zone string ", ""),
         ),
