@@ -50,7 +50,7 @@ The command line does the same with any profile file:
 - `attach` writes it to `ventoy/script/bootloom-<name>.xml` and adds it to that image's `auto_install` templates, keeping your existing ones. Attaching an edited profile again replaces that file and keeps the old one as `.bak-N`.
 - `detach` removes a template from an image; the XML file stays on the drive.
 
-The answer files contain no disk, account or product-key settings, so Windows Setup still asks for those. A `ui_language` must be present in the ISO. **No answer file from Bootloom has been tested in Windows Setup yet.** Try it in a virtual machine first.
+The answer files contain no disk, account or product-key settings, so Windows Setup still asks for those. A `ui_language` must be present in the ISO. CI boots a virtual Ventoy stick prepared by the Bootloom command line with Microsoft’s **Windows 11 IoT Enterprise LTSC 2024** evaluation ISO (en-US). With test-only disk, account and license answers added, the installed system had the profile’s computer name, time zone, region format and keyboard. With the unmodified file, Setup waited at the license terms and a disk that already held data stayed byte-for-byte unchanged. Home, Pro, newer releases, Secure Boot and real hardware are untested.
 
 ## If a write is interrupted
 

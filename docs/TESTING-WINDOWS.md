@@ -38,6 +38,8 @@ Ventoy erases the drive when you install it. Check the drive letter twice.
 
 ## 4. Windows Setup in a virtual machine
 
+CI covers this for Windows 11 IoT Enterprise LTSC 2024. Run it if you use another edition, such as Home or Pro.
+
 Use an empty virtual disk and no other disks.
 
 - [ ] Choose the Bootloom template in Ventoy's menu.
