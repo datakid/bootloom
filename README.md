@@ -33,7 +33,11 @@ Downloads for Windows x64 and Linux x64 are on the Releases page. The Linux buil
 | Ubuntu 26.04 | live server ISO | language, keyboard, time zone (after first boot) |
 | Fedora 45 | network installer | language, keyboard, time zone |
 
-For these installs the test adds account and disk answers of its own. For Ubuntu it also removes `interactive-sections`, so the interactive screens' defaults are not what is measured. Separate runs boot each unmodified file and confirm the installer waits with the disk still blank. All of this boots the installer directly, **without Ventoy**, and desktop editions were not tested. The Debian keyboard variant is filled in for `de` and `us` only (`us` is untested), so other layouts may prompt for it. Kickstart works with Fedora's network and server installers, not live images. The app cannot tell which system an ISO contains, so match the profile yourself. Version 2 profile files cannot be read by releases before 0.5.
+For these installs the test adds account and disk answers of its own. For Ubuntu it also removes `interactive-sections`, so the interactive screens' defaults are not what is measured. Separate runs boot each unmodified file and confirm the installer waits with the disk still blank. Those runs boot the installer directly, and desktop editions were not tested.
+
+CI also installs Ventoy (1.1.19 when last checked) on a virtual stick, uses the Bootloom command line to copy the Debian ISO, set its menu name and attach a profile, then boots the stick: the name appears in Ventoy’s menu and the installed system matches the profile. That run is legacy BIOS only, adds menu timeouts plus account and disk answers, and does not cover UEFI, Secure Boot, the desktop app or a physical stick.
+
+ The Debian keyboard variant is filled in for `de` and `us` only (`us` is untested), so other layouts may prompt for it. Kickstart works with Fedora's network and server installers, not live images. The app cannot tell which system an ISO contains, so match the profile yourself. Version 2 profile files cannot be read by releases before 0.5.
 
 
 A profile file is JSON with `schema` 2 (1 is still read) and a list of profiles; see [examples/profiles.json](examples/profiles.json). A Windows profile may set `architecture` (`amd64` default, or `arm64`), `computer_name`, `ui_language`, `locale`, `keyboard` and `time_zone` (a Windows time zone name), and may `extends` another profile. Unknown fields are rejected, so passwords and keys cannot be stored. Cycles, missing parents and duplicate names are refused.
@@ -54,7 +58,7 @@ A full drive makes the copy, rename or attach fail and removes the unfinished fi
 
 ## What it does not do
 
-- No detection of the installed Ventoy version. Only `menu_alias` and `auto_install` are edited. Not yet tested on a real Ventoy drive.
+- No detection of the installed Ventoy version. Only `menu_alias` and `auto_install` are edited. Tested with a virtual Ventoy stick, not a physical one.
 - No raw disk writes, formatting, partitioning or bootloader installation.
 - No proof that an image boots or comes from its publisher. A matching digest is only as good as its reference.
 - The read-back can be served from the OS cache; eject the drive safely and recheck if it matters.
