@@ -80,11 +80,20 @@ fi
 umount stick
 losetup -d "$loop"
 
-qemu-img create -q -f qcow2 disk.qcow2 50G
+if [ "$mode" = safety ]; then
+  format=raw
+  truncate -s 40G disk.img
+  sgdisk -n 1:0:+2G -t 1:0700 disk.img > /dev/null
+  dd if=/dev/urandom of=disk.img bs=1M seek=1 count=256 conv=notrunc status=none
+  before=$(sha256sum disk.img)
+else
+  format=qcow2
+  qemu-img create -q -f qcow2 disk.img 50G
+fi
 cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -m 6144 -smp 4 -display none -nic none \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd \
-  -drive file=disk.qcow2,if=none,id=target -device ide-hd,drive=target,bus=ide.0,bootindex=0 \
+  -drive file=disk.img,format=$format,if=none,id=target -device ide-hd,drive=target,bus=ide.0,bootindex=0 \
   -drive file=stick.img,format=raw,if=none,id=stick -device qemu-xhci -device usb-storage,drive=stick,bootindex=1 \
   -monitor unix:monitor.sock,server,nowait -serial file:serial.log &
 vm=$!
@@ -100,20 +109,18 @@ kill -0 "$vm" 2>/dev/null && running=yes
 if [ "$running" = yes ]; then
   echo "screendump $work/screen.ppm" | socat -t3 - unix-connect:monitor.sock > /dev/null || true
   sleep 3
-  convert screen.ppm -resize 640x480 -colorspace gray -strip -quality 30 small.jpg || true
-  base64 -w 3900 small.jpg | head -n 8 | awk '{print "::warning::PNG " NR " " $0}'
+  convert screen.ppm -resize 480x360 -colorspace gray -strip -quality 25 small.jpg || true
+  base64 -w 3900 small.jpg | head -n 9 | awk '{print "::warning::PNG " NR " " $0}'
   kill "$vm"
 fi
 wait "$vm" || true
 
 if [ "$mode" = safety ]; then
-  qemu-img convert -O raw disk.qcow2 disk.raw
-  used=$(head -c 2097152 disk.raw | tr -d '\0' | wc -c)
-  if [ "$running" = yes ] && [ "$used" = 0 ]; then
-    echo "::notice::Setup still waiting and disk blank"
+  if [ "$running" = yes ] && [ "$(sha256sum disk.img)" = "$before" ]; then
+    echo "::notice::Setup still waiting and the existing disk is unchanged"
     exit 0
   fi
-  echo "::error::running=$running bytes written at disk start=$used"
+  echo "::error::running=$running, the existing disk changed or Setup exited"
   exit 1
 fi
 
