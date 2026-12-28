@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cli=$(realpath "$1")
+firmware=$2
+boot=()
 work=$(mktemp -d)
 cd "$work"
 
@@ -69,7 +71,11 @@ umount stick
 losetup -d "$loop"
 
 qemu-img create -q -f qcow2 disk.qcow2 16G
-qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 -display none -no-reboot \
+if [ "$firmware" = uefi ]; then
+  cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+  boot=(-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd)
+fi
+qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 -display none -no-reboot "${boot[@]}" \
   -drive file=stick.img,format=raw,if=none,id=stick -device qemu-xhci -device usb-storage,drive=stick,bootindex=0 \
   -drive file=disk.qcow2,if=virtio -nic user,model=virtio-net-pci \
   -monitor unix:monitor.sock,server,nowait -serial file:serial.log &

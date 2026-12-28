@@ -41,13 +41,18 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils cpio jq socat imagemagick libarchive-tools cloud-image-utils && sudo chmod 666 /dev/kvm
       - run: scripts/test-install.sh target/release/bootloom-cli ${{ matrix.distro }} ${{ matrix.mode }}
   ventoy:
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    name: ventoy-${{ matrix.firmware }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.97.0
       - run: cargo build --locked --release -p bootloom-cli
-      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils jq socat imagemagick exfatprogs parted && sudo chmod 666 /dev/kvm
-      - run: sudo GH_TOKEN="$GH_TOKEN" scripts/test-ventoy.sh target/release/bootloom-cli
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils jq socat imagemagick exfatprogs parted ovmf && sudo chmod 666 /dev/kvm
+      - run: sudo GH_TOKEN="$GH_TOKEN" scripts/test-ventoy.sh target/release/bootloom-cli ${{ matrix.firmware }}
         env:
           GH_TOKEN: ${{ github.token }}
