@@ -78,20 +78,18 @@ monitor() { echo "$1" | socat -t3 - unix-connect:monitor.sock > /dev/null || tru
 shot() {
   monitor "screendump $work/screen.ppm"
   sleep 3
-  convert screen.ppm -resize 560x420 -colorspace gray -threshold 45% -type bilevel -strip PNG8:small.png || return 0
-  base64 -w 3900 small.png | head -n 3 | awk -v t="$1" '{print "::warning::PNG " t " " NR " " $0}'
+  convert screen.ppm -resize 640x480 -colorspace gray -strip -quality 30 small.jpg || return 0
+  base64 -w 3900 small.jpg | head -n 8 | awk -v t="$1" '{print "::warning::PNG " t " " NR " " $0}'
 }
 sleep 20
 shot menu
 sleep 70
-shot later
 monitor "sendkey ret"
 for _ in $(seq 150); do
   kill -0 "$vm" 2>/dev/null || break
   sleep 10
 done
 if kill -0 "$vm" 2>/dev/null; then
-  shot end
   kill "$vm"
 fi
 wait "$vm" || true
