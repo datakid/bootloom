@@ -35,7 +35,7 @@ Downloads for Windows x64 and Linux x64 are on the Releases page. The Linux buil
 
 For these installs the test adds account and disk answers of its own. For Ubuntu it also removes `interactive-sections`, so the interactive screens' defaults are not what is measured. Separate runs boot each unmodified file and confirm the installer waits with the disk still blank. Those runs boot the installer directly, and desktop editions were not tested.
 
-CI also installs Ventoy (1.1.19 when last checked) on a virtual stick, uses the Bootloom command line to copy the Debian ISO, set its menu name and attach a profile, then boots the stick: the name appears in Ventoy’s menu and the installed system matches the profile. That run is legacy BIOS only, adds menu timeouts plus account and disk answers, and does not cover UEFI, Secure Boot, the desktop app or a physical stick.
+CI also installs Ventoy (1.1.19 when last checked) on a virtual stick, uses the Bootloom command line to copy the Debian ISO, set its menu name and attach a profile, then boots the stick: the name appears in Ventoy’s menu and the installed system matches the profile. This passes in legacy BIOS and in UEFI with Secure Boot off. The runs add menu timeouts plus account and disk answers, and do not cover Secure Boot, the desktop app or a physical stick.
 
  The Debian keyboard variant is filled in for `de` and `us` only (`us` is untested), so other layouts may prompt for it. Kickstart works with Fedora's network and server installers, not live images. The app cannot tell which system an ISO contains, so match the profile yourself. Version 2 profile files cannot be read by releases before 0.5.
 

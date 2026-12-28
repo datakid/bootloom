@@ -8,7 +8,7 @@ Added in 0.2: `crates/core/src/copy.rs`, a no-overwrite verified copy to a user-
 
 0.4 (partial): `profile.rs` has schema 1 profiles, inheritance, validation, a Windows answer file with a reviewed fixture, and Ventoy attach/detach, exposed in the CLI. The desktop has an editor and Drive page attach/detach. Open: schema migrations (only one version exists), offline VM installation evidence.
 
-0.5 (partial): profile schema 2 adds Debian, Ubuntu and Fedora targets. CI (`linux-install`) installs Debian 13, Ubuntu 26.04 and Fedora 45 with a `de` profile, checks the results, and checks that unmodified files leave a blank disk untouched. A `ventoy` job boots a virtual Ventoy stick prepared by the CLI (Debian, legacy BIOS). Not covered: UEFI, Secure Boot, desktop editions, real hardware.
+0.5 (partial): profile schema 2 adds Debian, Ubuntu and Fedora targets. CI (`linux-install`) installs Debian 13, Ubuntu 26.04 and Fedora 45 with a `de` profile, checks the results, and checks that unmodified files leave a blank disk untouched. A `ventoy` job boots a virtual Ventoy stick prepared by the CLI (Debian; legacy BIOS and UEFI). Not covered: Secure Boot, desktop editions, real hardware.
 
 ## Implemented in source
 
