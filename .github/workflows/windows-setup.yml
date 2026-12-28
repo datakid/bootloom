@@ -1,0 +1,27 @@
+name: windows-setup
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/test-windows-setup.sh
+      - .github/workflows/windows-setup.yml
+permissions:
+  contents: read
+jobs:
+  setup:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [full, safety]
+    name: windows-${{ matrix.mode }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - run: cargo build --locked --release -p bootloom-cli
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils jq socat imagemagick exfatprogs parted ovmf && sudo chmod 666 /dev/kvm
+      - run: sudo GH_TOKEN="$GH_TOKEN" scripts/test-windows-setup.sh target/release/bootloom-cli ${{ matrix.mode }}
+        env:
+          GH_TOKEN: ${{ github.token }}
