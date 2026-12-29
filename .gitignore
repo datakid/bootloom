@@ -1,4 +1,5 @@
 target/
+*.cdx.json
 node_modules/
 dist/
 fuzz/target/

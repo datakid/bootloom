@@ -26,6 +26,13 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo scripts/test-full-disk.sh target/release/bootloom-cli
       - shell: bash
+        run: scripts/measure.sh target/release/bootloom-cli
+      - shell: bash
+        run: |
+          cargo install cargo-cyclonedx --locked
+          cargo cyclonedx --format json
+          cp crates/desktop/bootloom.cdx.json "bootloom-$RUNNER_OS-sbom.cdx.json"
+      - shell: bash
         run: |
           mkdir out
           for f in bootloom bootloom-cli; do
@@ -54,6 +61,7 @@ jobs:
             bootloom-*.zip
             bootloom-*.tar.gz
             bootloom-*.exe
+            bootloom-*-sbom.cdx.json
           if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v')
