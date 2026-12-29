@@ -105,7 +105,11 @@ impl Set {
         if raw.len() as u64 > LIMIT {
             return Err(bad("file is over 256 KiB".into()));
         }
-        let mut set: Self = serde_json::from_slice(&raw).map_err(|e| bad(e.to_string()))?;
+        Self::parse(&raw)
+    }
+
+    pub fn parse(raw: &[u8]) -> Result<Self, Error> {
+        let mut set: Self = serde_json::from_slice(raw).map_err(|e| bad(e.to_string()))?;
         if set.schema == 1 {
             set.schema = SCHEMA;
         }

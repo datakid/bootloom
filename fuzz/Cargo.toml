@@ -1,0 +1,38 @@
+[package]
+name = "bootloom-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+bootloom-core = { path = "../crates/core" }
+
+[workspace]
+
+[[bin]]
+name = "image"
+path = "fuzz_targets/image.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "mbr"
+path = "fuzz_targets/mbr.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "inventory"
+path = "fuzz_targets/inventory.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "profiles"
+path = "fuzz_targets/profiles.rs"
+test = false
+doc = false

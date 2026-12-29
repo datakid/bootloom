@@ -47,7 +47,7 @@ pub enum Error {
     Layout(&'static str),
 }
 
-#[derive(Debug, Serialize, PartialEq, Eq, Clone)]
+#[derive(Debug, Default, Serialize, PartialEq, Eq, Clone)]
 pub struct Report {
     pub bytes: u64,
     pub sha256: String,
@@ -101,6 +101,32 @@ fn open_regular(path: &Path) -> Result<File, Error> {
     Ok(file)
 }
 
+pub fn markers(header: &[u8], report: &mut Report) {
+    report.mbr_signature = header.get(510..512) == Some(&[0x55, 0xaa]);
+    report.gpt_signature = [512, 4096]
+        .iter()
+        .any(|&i| header.get(i..i + 8) == Some(b"EFI PART"));
+    for sector in header.chunks_exact(2048).skip(16) {
+        let id = &sector[1..6];
+        if id == b"NSR02" || id == b"NSR03" {
+            report.udf_marker = true;
+        }
+        if id != b"CD001" || sector[6] != 1 {
+            continue;
+        }
+        if sector[0] == 1 && report.iso_volume.is_none() {
+            let label: String = sector[40..72]
+                .iter()
+                .map(|&b| if b.is_ascii_graphic() { b as char } else { ' ' })
+                .collect();
+            report.iso_volume = Some(label.trim().to_owned());
+        }
+        if sector[0] == 0 && sector[7..].starts_with(b"EL TORITO SPECIFICATION") {
+            report.el_torito_header = true;
+        }
+    }
+}
+
 pub fn inspect(
     path: &Path,
     expected: Option<&str>,
@@ -146,29 +172,9 @@ pub fn inspect(
         iso_volume: None,
         el_torito_header: false,
         udf_marker: false,
-        mbr_signature: header.get(510..512) == Some(&[0x55, 0xaa]),
-        gpt_signature: [512, 4096]
-            .iter()
-            .any(|&i| header.get(i..i + 8) == Some(b"EFI PART")),
+        mbr_signature: false,
+        gpt_signature: false,
     };
-    for sector in header.chunks_exact(2048).skip(16) {
-        let id = &sector[1..6];
-        if id == b"NSR02" || id == b"NSR03" {
-            report.udf_marker = true;
-        }
-        if id != b"CD001" || sector[6] != 1 {
-            continue;
-        }
-        if sector[0] == 1 && report.iso_volume.is_none() {
-            let label: String = sector[40..72]
-                .iter()
-                .map(|&b| if b.is_ascii_graphic() { b as char } else { ' ' })
-                .collect();
-            report.iso_volume = Some(label.trim().to_owned());
-        }
-        if sector[0] == 0 && sector[7..].starts_with(b"EL TORITO SPECIFICATION") {
-            report.el_torito_header = true;
-        }
-    }
+    markers(&header, &mut report);
     Ok(report)
 }

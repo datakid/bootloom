@@ -1,6 +1,10 @@
 use crate::Error;
 use serde::{Deserialize, Serialize};
+use std::io::Read;
 use std::process::Command;
+use std::process::Stdio;
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Node {
@@ -114,9 +118,57 @@ fn provider() -> Result<Command, Error> {
 }
 
 pub fn discover() -> Result<Vec<Device>, Error> {
-    let output = provider()?.output()?;
-    if !output.status.success() {
-        return Err(Error::Provider(output.status.to_string()));
+    let output = run(provider()?, Duration::from_secs(30))?;
+    parse_inventory(&output)
+}
+
+fn run(mut command: Command, limit: Duration) -> Result<Vec<u8>, Error> {
+    let deadline = Instant::now() + limit;
+    let slow = || Error::Provider(format!("no answer within {} s", limit.as_secs()));
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let pipe = child.stdout.take();
+    let (send, receive) = mpsc::channel();
+    std::thread::spawn(move || {
+        let mut output = Vec::new();
+        let result = pipe.map(|p| p.take(4 * 1024 * 1024).read_to_end(&mut output));
+        let _ = send.send(result.transpose().map(|_| output));
+    });
+    let output = receive.recv_timeout(limit);
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(slow());
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    if !status.success() {
+        return Err(Error::Provider(status.to_string()));
     }
-    parse_inventory(&output.stdout)
+    Ok(output.map_err(|_| slow())??)
+}
+
+#[cfg(all(test, unix))]
+mod limit {
+    use super::*;
+
+    #[test]
+    fn stops_a_provider_that_hangs_or_fails() {
+        let started = Instant::now();
+        let mut sleep = Command::new("sleep");
+        sleep.arg("30");
+        assert!(run(sleep, Duration::from_millis(300)).is_err());
+        assert!(started.elapsed() < Duration::from_secs(5));
+        assert!(run(Command::new("false"), Duration::from_secs(5)).is_err());
+        let mut echo = Command::new("echo");
+        echo.arg("ok");
+        assert_eq!(run(echo, Duration::from_secs(5)).unwrap(), b"ok\n");
+    }
 }
