@@ -1,0 +1,28 @@
+name: windows-app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/test-windows-app.ps1
+      - .github/workflows/windows-app.yml
+permissions:
+  contents: write
+jobs:
+  click:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - run: cargo build --locked --release -p bootloom
+      - shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File scripts\test-windows-app.ps1
+      - if: always()
+        shell: bash
+        run: |
+          cd shots
+          git init -q
+          git add .
+          git -c user.name=ci -c user.email=ci@localhost commit -qm screens
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-screens
