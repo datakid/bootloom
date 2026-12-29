@@ -30,11 +30,21 @@ fn main() -> eframe::Result {
             .with_min_inner_size([760.0, 500.0]),
         ..Default::default()
     };
-    eframe::run_native(
+    let result = eframe::run_native(
         "Bootloom",
         options,
         Box::new(|cc| Ok(Box::new(App::new(cc)))),
-    )
+    );
+    if let Err(error) = &result {
+        rfd::MessageDialog::new()
+            .set_level(rfd::MessageLevel::Error)
+            .set_title("Bootloom could not start")
+            .set_description(format!(
+                "{error}\n\nThe command line tool, bootloom-cli, still works."
+            ))
+            .show();
+    }
+    result
 }
 
 struct App {

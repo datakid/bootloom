@@ -94,7 +94,8 @@ Linux needs `libxkbcommon-dev libwayland-dev pkg-config`, util-linux `lsblk` and
 ## Libraries
 
 - `eframe`/`egui` with `wgpu`: the desktop interface and GPU rendering.
-- `rfd`: native file and folder pickers.
+- `rfd`: native file and folder pickers, and the startup error message.
+- `wgpu`: named directly only to enable DirectX 12, so Windows can fall back to software drawing without a graphics card.
 - `image`: decodes the embedded icon.
 - `sha2`: digests.
 - `rusqlite` with bundled SQLite: the saved library.
