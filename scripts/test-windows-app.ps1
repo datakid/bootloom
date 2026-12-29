@@ -25,9 +25,11 @@ function Check($name, $ok) {
     if ($ok) { Write-Host "PASS  $name" } else { Write-Host "::error::FAIL  $name"; $script:failed++ }
 }
 
-$app = Start-Process target\release\bootloom.exe -PassThru
+$app = Start-Process target\release\bootloom.exe -PassThru -RedirectStandardError app.log
+$handle = $app.Handle
 Start-Sleep -Seconds 20
 $app.Refresh()
+if ($app.HasExited) { Write-Host "::error::app exited with $($app.ExitCode): $(Get-Content app.log -Raw)"; exit 1 }
 $window = $app.MainWindowHandle
 Check 'window opens' ($window -ne [IntPtr]::Zero)
 [Win]::MoveWindow($window, 0, 0, 1116, 759, $true) | Out-Null
