@@ -5,9 +5,11 @@ on:
     branches: [main]
     paths:
       - scripts/test-windows-app.ps1
+      - crates/**
+      - Cargo.lock
       - .github/workflows/windows-app.yml
 permissions:
-  contents: write
+  contents: read
 jobs:
   click:
     runs-on: windows-latest
@@ -19,10 +21,7 @@ jobs:
       - shell: powershell
         run: powershell -ExecutionPolicy Bypass -File scripts\test-windows-app.ps1
       - if: always()
-        shell: bash
-        run: |
-          cd shots
-          git init -q
-          git add .
-          git -c user.name=ci -c user.email=ci@localhost commit -qm screens
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-screens
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-screens
+          path: shots

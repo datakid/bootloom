@@ -27,3 +27,5 @@ Provider compatibility, rendering, scaling, accessibility, performance and cance
 Prototype baseline: https://github.com/datakid/bootloom/tree/84edd4781f64b069c1c9f71b22c1225492739d61 . Its browser storage (`bl.*`), profile demos and simulated operations remain separate. This tree contains only native sources and documentation, including the original design text. No public deployment or release URL.
 
 `windows-setup` installs Windows 11 IoT Enterprise LTSC 2024 (evaluation) from a virtual Ventoy stick and checks profile values and an untouched populated disk.
+
+`windows-app` clicks through the desktop app on a Windows runner without a graphics card: add an image, attach a profile, save a new profile.
