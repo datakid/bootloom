@@ -1,4 +1,4 @@
-# Current state · 0.5.0-alpha.5 source
+# Current state · 0.5.0-alpha.6 source
 
 Build, clippy and tests run in CI on Windows and Linux. The desktop window has not been exercised by hand, and no physical drive or boot test has been done.
 
@@ -39,4 +39,6 @@ Measured on GitHub runners with a 2 GiB file of zeros, one run, so indicative on
 | Linux | 2.2 s | 9.0 s |
 | Windows | 1.5 s | 34.2 s |
 
-Linux inspect peak memory was about 4 MB. The slower Windows copy has not been investigated.
+Linux inspect peak memory was about 4 MB. On Windows, a plain 2 GiB copy with flush took 14.3 s against 25.8 s for the verified copy, so writing accounts for about half and read-back for most of the rest. Timings varied widely between runs (Linux copy 9 to 17 s).
+
+`reproduce` built twice on one runner and got identical app and CLI files on Windows and Linux; builds on different machines or paths are not compared. Downloads include `THIRD-PARTY-NOTICES.txt`; some packages publish no license file, so their text is still missing.
