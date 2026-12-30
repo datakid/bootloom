@@ -29,3 +29,14 @@ Prototype baseline: https://github.com/datakid/bootloom/tree/84edd4781f64b069c1c
 `windows-setup` installs Windows 11 IoT Enterprise LTSC 2024 (evaluation) from a virtual Ventoy stick and checks profile values and an untouched populated disk.
 
 `windows-app` clicks through the desktop app on a Windows runner without a graphics card: add an image, attach a profile, save a new profile.
+
+The disk inventory stops after 30 s. `fuzz` ran four parser targets (image markers, MBR, inventory, profiles) for five minutes each with no crash; it also runs weekly. CI builds a CycloneDX dependency list for Windows and Linux.
+
+Measured on GitHub runners with a 2 GiB file of zeros, one run, so indicative only:
+
+| | inspect | verified copy |
+|---|---|---|
+| Linux | 2.2 s | 9.0 s |
+| Windows | 1.5 s | 34.2 s |
+
+Linux inspect peak memory was about 4 MB. The slower Windows copy has not been investigated.
