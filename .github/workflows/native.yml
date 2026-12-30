@@ -39,6 +39,8 @@ jobs:
             if [ "$RUNNER_OS" = Windows ]; then cp target/release/$f.exe out/; else cp target/release/$f out/; fi
           done
           cp README.md examples/profiles.json docs/TESTING-WINDOWS.md out/
+          if [ "$RUNNER_OS" = Windows ]; then host=x86_64-pc-windows-msvc; python=python; else host=x86_64-unknown-linux-gnu; python=python3; fi
+          $python scripts/notices.py $host out/THIRD-PARTY-NOTICES.txt
           if [ "$RUNNER_OS" = Windows ]; then cp scripts/test-windows.ps1 out/; fi
           if [ "$RUNNER_OS" = Windows ]; then 7z a bootloom-windows-x64.zip ./out/*; else tar -czf bootloom-linux-x64.tar.gz -C out .; fi
       - if: runner.os == 'Windows'

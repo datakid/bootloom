@@ -106,6 +106,18 @@ Linux needs `libxkbcommon-dev libwayland-dev pkg-config`, util-linux `lsblk` and
 - `winresource`: the Windows icon and version details.
 - Inno Setup builds the Windows installer.
 
+## What has been tested
+
+| Area | Tested in CI | Not tested |
+|---|---|---|
+| Windows app | Windows Server runner without a graphics card | Windows desktop editions, display scaling |
+| Linux app | built on Ubuntu 24.04; opened on a virtual display during development | real desktops, Wayland |
+| Windows Setup | Windows 11 IoT Enterprise LTSC 2024 evaluation | Home, Pro, newer releases, Secure Boot |
+| Linux installers | Debian 13, Ubuntu 26.04, Fedora 45 | desktop editions |
+| Ventoy | virtual stick, BIOS and UEFI | physical sticks, Secure Boot |
+
+Everything ran on x86-64 virtual machines. ARM and real hardware are untested.
+
 ## Testing on Windows
 
 See [docs/TESTING-WINDOWS.md](docs/TESTING-WINDOWS.md). The Windows download includes the test script.

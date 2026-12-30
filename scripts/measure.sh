@@ -19,4 +19,10 @@ if [ "$RUNNER_OS" = Linux ]; then
   /usr/bin/time -f '%M' -o "$work/peak" "$cli" inspect "$work/two-gib.iso" > /dev/null
   echo "::notice::Linux inspect peak memory $(cat "$work/peak") KiB"
 fi
+if [ "$RUNNER_OS" = Windows ]; then
+  source=$(cygpath -w "$work/two-gib.iso") target=$(cygpath -w "$work/plain.bin")
+  start=$(clock)
+  SOURCE="$source" TARGET="$target" powershell -NoProfile -Command '$a=[IO.File]::OpenRead($env:SOURCE); $b=[IO.File]::Create($env:TARGET); $a.CopyTo($b, 1048576); $b.Flush($true); $b.Close(); $a.Close()'
+  echo "::notice::Windows plain copy with flush took $(( ($(clock) - start) / 1000000 )) ms"
+fi
 rm -rf "$work"
