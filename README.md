@@ -124,4 +124,4 @@ See [docs/TESTING-WINDOWS.md](docs/TESTING-WINDOWS.md). The Windows download inc
 
 ## Project notes
 
-[Current state](docs/CURRENT_STATE.md), [plan](docs/PLAN.md), [proposal](docs/Bootloom.md). The earlier web prototype is in Git history. No license has been chosen yet.
+[Current state](docs/CURRENT_STATE.md), [plan](docs/PLAN.md), [proposal](docs/Bootloom.md). The earlier web prototype is in Git history. Bootloom is licensed under [GPL-3.0-only](LICENSE). [Disk writing design](docs/DISK_WRITE_DESIGN.md) is awaiting review.

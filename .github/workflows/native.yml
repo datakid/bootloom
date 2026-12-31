@@ -38,7 +38,7 @@ jobs:
           for f in bootloom bootloom-cli; do
             if [ "$RUNNER_OS" = Windows ]; then cp target/release/$f.exe out/; else cp target/release/$f out/; fi
           done
-          cp README.md examples/profiles.json docs/TESTING-WINDOWS.md out/
+          cp README.md LICENSE examples/profiles.json docs/TESTING-WINDOWS.md out/
           if [ "$RUNNER_OS" = Windows ]; then host=x86_64-pc-windows-msvc; python=python; else host=x86_64-unknown-linux-gnu; python=python3; fi
           $python scripts/notices.py $host out/THIRD-PARTY-NOTICES.txt
           if [ "$RUNNER_OS" = Windows ]; then cp scripts/test-windows.ps1 out/; fi

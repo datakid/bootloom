@@ -1,4 +1,5 @@
 [package]
+license.workspace = true
 name = "bootloom-cli"
 version.workspace = true
 edition.workspace = true

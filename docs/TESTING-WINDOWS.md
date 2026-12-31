@@ -1,50 +1,29 @@
-# Testing on Windows
+# Your Windows tests
 
-Unzip `bootloom-windows-x64.zip`. Send back `test-report.txt`, plus a screenshot or note for anything that fails.
+Use your own PC and one USB stick you can erase (16 GB or more). About 45 minutes. Note the result of each step: `ok`, or what you saw.
 
-## 1. Automatic checks (no USB drive, about a minute)
+## A. The app (no stick)
 
-Open PowerShell in the unzipped folder:
+1. From the Releases page download `bootloom-windows-x64-setup.exe`. Run it. If Windows says it protected your PC, choose **More info**, then **Run anyway**.
+2. Start **Bootloom** from the Start menu.
+3. **Devices**: the disk holding Windows must say **System**. Note anything missing or wrong.
+4. Note your scaling (Windows **Settings > System > Display > Scale**) and whether text is sharp and nothing is cut off.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\test-windows.ps1
-```
+## B. The stick (erases it)
 
-It works only in a temporary folder and writes `test-report.txt`.
+5. Unplug other USB drives.
+6. Download Ventoy for Windows from https://www.ventoy.net, run `Ventoy2Disk.exe`, check the device name and size twice, press **Install**.
+7. In Bootloom open **Image library**, press **Add image**, pick a Windows ISO, then **Copy to drive…** and pick the Ventoy drive. Wait for **Copied and verified** in **Activity**.
+8. **Profiles**: **New profile**, set **Computer name** `TEST-PC` and **Time zone** (your Windows name from `tzutil /g`), press **Save**.
+9. **Drive**: **Open drive…**, pick the Ventoy drive, type the menu name `My Windows`, **Save name**, choose your profile, **Attach**.
+10. Eject, restart the PC and boot from the stick. The menu must show `My Windows`. Power off there. Do not install on your PC.
 
-## 2. The app
+## C. Pulling the stick (the important one)
 
-Run `bootloom-windows-x64-setup.exe` from the release page, then start Bootloom from the Start menu. Windows may warn because it is unsigned.
+11. Back in Windows, delete the ISO from the stick. Start **Copy to drive…** again and pull the stick out halfway.
+12. Bootloom must show an error and keep running.
+13. Plug the stick in. A `.bootloom-part` file may be there. Try the copy again: the message must name that file. Delete it and copy once more. It must succeed.
 
-- [ ] The installer, Start menu entry and window show the Bootloom icon.
-- [ ] Uninstalling from Windows Settings removes the app.
-- [ ] It opens with no console window behind it.
-- [ ] **Devices** shows your disks, and the Windows disk is marked System.
-- [ ] No console window flashes when you press **Refresh**.
-- [ ] **Image library**: **Add image** opens the picker; dragging an ISO in also works.
-- [ ] Cancel stops a large ISO part way.
-- [ ] **Settings**: turn on **Remember images**, restart, and the image is still listed.
-- [ ] **Profiles**: create, edit, save, rename and delete a profile.
-- [ ] **Profiles**: with unsaved changes, closing the window is blocked with a message.
-- [ ] Text is sharp at your display scaling (note the percentage).
+## Send back
 
-## 3. A real Ventoy drive (use a drive you can erase)
-
-Ventoy erases the drive when you install it. Check the drive letter twice.
-
-- [ ] Copy a Windows ISO to the drive with **Copy to drive…**.
-- [ ] **Drive**: open it, set a menu name, attach a profile, then **Detach** and attach again.
-- [ ] Safely eject, boot, and check that the menu name appears.
-
-## 4. Windows Setup in a virtual machine
-
-CI covers this for Windows 11 IoT Enterprise LTSC 2024. Run it if you use another edition, such as Home or Pro.
-
-Use an empty virtual disk and no other disks.
-
-- [ ] Choose the Bootloom template in Ventoy's menu.
-- [ ] Setup still asks which disk to use. **Stop and report if it does not.**
-- [ ] Language and keyboard match the profile.
-- [ ] After installing, `hostname` and `tzutil /g` match the profile.
-
-Record the Windows version, ISO name, Ventoy version and virtual machine used.
+The number of each step that was not `ok`, a screenshot of it, your Windows edition and version (`winver`), and the Ventoy version.
