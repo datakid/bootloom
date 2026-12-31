@@ -19,7 +19,12 @@ $file.Close()
 $lines = New-Object System.Collections.ArrayList
 function Measure-Copy($name, [scriptblock]$copy) {
     $copied = Join-Path $target 'bootloom-speed.iso'
-    $time = Measure-Command { & $copy }
+    $time = Measure-Command {
+        & $copy
+        $handle = [IO.File]::Open($copied, 'Open', 'ReadWrite')
+        $handle.Flush($true)
+        $handle.Close()
+    }
     if (-not (Test-Path $copied) -or (Get-Item $copied).Length -ne $Megabytes * 1MB) { throw "$name did not produce the file" }
     Remove-Item $copied
     $line = '{0,-28} {1,8:N1} s {2,8:N1} MB/s' -f $name, $time.TotalSeconds, ($Megabytes * 1.048576 / $time.TotalSeconds)
