@@ -207,9 +207,21 @@ impl App {
         if !self.notice.is_empty() {
             ui.colored_label(ui.visuals().error_fg_color, &self.notice);
         }
+        let idle = self.jobs.progress().is_none();
+        let mut verify = !self.jobs.skip_verify;
+        if ui
+            .add_enabled(idle, egui::Checkbox::new(&mut verify, "Verify after copy"))
+            .on_hover_text("Reads the copy back and compares it. Takes longer.")
+            .changed()
+        {
+            self.jobs.skip_verify = !verify;
+        }
         if let Some((name, fraction)) = self.jobs.progress() {
             ui.label(name);
             ui.add(egui::ProgressBar::new(fraction).show_percentage());
+            if let Some(speed) = self.jobs.speed() {
+                ui.label(speed);
+            }
             if ui.button("Cancel current").clicked() {
                 self.jobs.cancel();
             }

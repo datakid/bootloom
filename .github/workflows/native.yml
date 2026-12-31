@@ -41,13 +41,16 @@ jobs:
           cp README.md LICENSE examples/profiles.json docs/TESTING-WINDOWS.md out/
           if [ "$RUNNER_OS" = Windows ]; then host=x86_64-pc-windows-msvc; python=python; else host=x86_64-unknown-linux-gnu; python=python3; fi
           $python scripts/notices.py $host out/THIRD-PARTY-NOTICES.txt
-          if [ "$RUNNER_OS" = Windows ]; then cp scripts/test-windows.ps1 out/; fi
+          if [ "$RUNNER_OS" = Windows ]; then cp scripts/test-windows.ps1 scripts/speed-test.ps1 out/; fi
           if [ "$RUNNER_OS" = Windows ]; then 7z a bootloom-windows-x64.zip ./out/*; else tar -czf bootloom-linux-x64.tar.gz -C out .; fi
       - if: runner.os == 'Windows'
         shell: powershell
         run: |
           Expand-Archive bootloom-windows-x64.zip kit
           powershell -ExecutionPolicy Bypass -File kit\test-windows.ps1
+          New-Item -ItemType Directory speed | Out-Null
+          powershell -ExecutionPolicy Bypass -File kit\speed-test.ps1 -Folder speed -Megabytes 512
+          Get-Content kit\speed-report.txt | ForEach-Object { Write-Host "::notice::$_" }
       - if: runner.os == 'Windows'
         shell: powershell
         run: |

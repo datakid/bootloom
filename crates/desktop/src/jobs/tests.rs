@@ -22,6 +22,8 @@ fn cancellation_releases_active_slot_without_a_report() {
     let state = Arc::new(State::default());
     let mut jobs = Jobs {
         active: Some(Active {
+            started: std::time::Instant::now(),
+            copying: false,
             path: "x.iso".into(),
             name: "image.iso".into(),
             state: state.clone(),

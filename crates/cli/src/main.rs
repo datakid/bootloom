@@ -55,6 +55,8 @@ enum Action {
         folder: PathBuf,
         #[arg(long)]
         sha256: Option<String>,
+        #[arg(long)]
+        no_verify: bool,
     },
 }
 
@@ -93,10 +95,12 @@ fn run() -> Result<ExitCode, Error> {
             path,
             folder,
             sha256,
+            no_verify,
         } => serde_json::to_value(copy_verified(
             &path,
             &folder,
             sha256.as_deref(),
+            !no_verify,
             &AtomicBool::new(false),
             |_, _| {},
         )?)?,

@@ -1,4 +1,4 @@
-# Current state · 0.5.0-alpha.7 source
+# Current state · 0.5.0-alpha.8 source
 
 Build, clippy and tests run in CI on Windows and Linux. The desktop window has not been exercised by hand, and no physical drive or boot test has been done.
 
@@ -44,3 +44,5 @@ Linux inspect peak memory was about 4 MB. On Windows, a plain 2 GiB copy with fl
 `reproduce` built twice on one runner and got identical app and CLI files on Windows and Linux; builds on different machines or paths are not compared. Downloads include `THIRD-PARTY-NOTICES.txt`; some packages publish no license file, so their text is still missing.
 
 License: GPL-3.0-only. Disk writing: owner approved starting on 2026-12-30; design written, not independently reviewed, nothing implemented.
+
+Copy speed: the owner found a USB copy far too slow. alpha.8 reserves the file size on Windows, writes 4 MiB chunks alongside hashing and makes read-back optional. Not yet measured on a USB stick.

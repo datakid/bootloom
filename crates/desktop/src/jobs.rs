@@ -4,6 +4,7 @@ use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
+use std::time::Instant;
 
 pub struct Job {
     pub path: PathBuf,
@@ -29,6 +30,8 @@ struct State {
 }
 
 struct Active {
+    started: Instant,
+    copying: bool,
     name: String,
     state: Arc<State>,
     result: mpsc::Receiver<Result<Option<Report>, Error>>,
@@ -43,6 +46,7 @@ pub struct Jobs {
     pub devices: Vec<devices::Device>,
     pub inventory_error: Option<String>,
     pub events: VecDeque<String>,
+    pub skip_verify: bool,
     scan: Option<mpsc::Receiver<Result<Vec<devices::Device>, Error>>>,
     active: Option<Active>,
 }
@@ -78,6 +82,29 @@ impl Jobs {
         } else {
             self.pending.push_back(job);
         }
+    }
+
+    pub fn speed(&self) -> Option<String> {
+        let a = self.active.as_ref()?;
+        let done = a.state.done.load(Ordering::Relaxed);
+        let total = a.state.total.load(Ordering::Relaxed);
+        let seconds = a.started.elapsed().as_secs_f64();
+        if done == 0 || seconds < 1.0 {
+            return None;
+        }
+        let rate = done as f64 / seconds;
+        let left = (total.saturating_sub(done) as f64 / rate) as u64;
+        let phase = match (a.copying, self.skip_verify) {
+            (false, _) => "Checking",
+            (true, false) if done > total / 2 => "Verifying",
+            (true, _) => "Copying",
+        };
+        Some(format!(
+            "{phase} · {:.1} MB/s average · {} min {} s left",
+            rate / 1e6,
+            left / 60,
+            left % 60
+        ))
     }
 
     pub fn progress(&self) -> Option<(&str, f32)> {
@@ -130,10 +157,13 @@ impl Jobs {
         if self.active.is_none() {
             if let Some(job) = self.pending.pop_front() {
                 let (tx, rx) = mpsc::channel();
+                let verify = !self.skip_verify;
                 let state = Arc::new(State::default());
                 self.active = Some(Active {
                     name: job.name(),
                     result: rx,
+                    started: Instant::now(),
+                    copying: job.folder.is_some(),
                     path: job.path.clone(),
                     state: state.clone(),
                 });
@@ -144,8 +174,10 @@ impl Jobs {
                     };
                     let expected = job.expected.as_deref();
                     let result = match &job.folder {
-                        Some(to) => copy_verified(&job.path, to, expected, &state.cancel, progress)
-                            .map(|_| None),
+                        Some(to) => {
+                            copy_verified(&job.path, to, expected, verify, &state.cancel, progress)
+                                .map(|_| None)
+                        }
                         None => inspect(&job.path, expected, &state.cancel, progress).map(Some),
                     };
                     let _ = tx.send(result);

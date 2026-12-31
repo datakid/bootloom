@@ -18,6 +18,16 @@ Use your own PC and one USB stick you can erase (16 GB or more). About 45 minute
 9. **Drive**: **Open drive…**, pick the Ventoy drive, type the menu name `My Windows`, **Save name**, choose your profile, **Attach**.
 10. Eject, restart the PC and boot from the stick. The menu must show `My Windows`. Power off there. Do not install on your PC.
 
+## Speed (do this first)
+
+With the Ventoy stick plugged in as, say, `E:`, unzip `bootloom-windows-x64.zip` and run in that folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\speed-test.ps1 -Folder E:\
+```
+
+It copies a 1 GB test file three ways (Windows, Bootloom, Bootloom with verify), removes it, and writes `speed-report.txt`. Send that file.
+
 ## C. Pulling the stick (the important one)
 
 11. Back in Windows, delete the ISO from the stick. Start **Copy to drive…** again and pull the stick out halfway.
