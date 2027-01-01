@@ -20,7 +20,7 @@ Downloads for Windows x64 and Linux x64 are on the Releases page. The Linux buil
 - **Drive** page: lists the images on a Ventoy drive (ISO, WIM, IMG, VHD, VHDX, EFI), shows the `ventoy.json` sections and warns about entries pointing to missing files. Sets or clears menu names (`menu_alias`), keeping every other setting and saving the previous file as `ventoy.json.bak-N`. A broken config is left untouched. The file is re-formatted on save.
 - Streams SHA-256 with progress and cancel, compares a reference, flags duplicates.
 - Reports ISO 9660 label and UDF, El Torito, GPT and MBR hints.
-- Copies an inspected image to a folder: writes a `.bootloom-part` file (on Windows with `CopyFileExW`, the system routine Explorer uses) while hashing the source alongside, syncs, reads it back and compares the digest, then renames. The read-back can be turned off (**Verify after copy**, or `--no-verify`), which roughly halves the work; the copy is then unchecked. Speed and time left are shown. It does not overwrite a file of the same name, and removes the partial file on failure or cancel.
+- Copies an inspected image to a folder: reserves the space (Windows), writes a `.bootloom-part` file while hashing, syncs, reads it back and compares the digest, then renames. The read-back can be turned off (**Verify after copy**, or `--no-verify`), which roughly halves the work; the copy is then unchecked. Speed and time left are shown. It does not overwrite a file of the same name, and removes the partial file on failure or cancel.
 - Parses primary MBR tables in flat disk images (CLI).
 
 ## Setup profiles (experimental)

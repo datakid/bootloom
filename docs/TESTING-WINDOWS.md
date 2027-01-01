@@ -26,7 +26,7 @@ With the Ventoy stick plugged in as, say, `E:`, unzip `bootloom-windows-x64.zip`
 powershell -ExecutionPolicy Bypass -File .\speed-test.ps1 -Folder E:\
 ```
 
-It copies a 1 GB test file three ways, three times each (Windows, Bootloom, Bootloom with verify), removes it, and writes `speed-report.txt`. Send that file.
+It copies a 1 GB test file three ways (Windows, Bootloom, Bootloom with verify), removes it, and writes `speed-report.txt`. Send that file.
 
 ## C. Pulling the stick (the important one)
 
