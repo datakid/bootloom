@@ -1,6 +1,6 @@
 # Disk writing: design for review
 
-Status: the owner approved starting this work on 2026-12-30. No independent design review has happened. Physical writing is not implemented and stays disabled.
+Status: the owner approved starting this work on 2026-12-30. No independent design review has happened. Physical writing is not implemented and stays disabled. Stage 1 is in `crates/core/src/flash.rs` with tests in `crates/core/tests/flash.rs`; nothing in the app or CLI calls it, and nothing implements its `Medium` trait for a device.
 
 ## First operation
 

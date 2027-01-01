@@ -1,6 +1,7 @@
 pub mod copy;
 pub mod devices;
 pub mod disk;
+pub mod flash;
 pub mod library;
 pub mod profile;
 pub mod ventoy;
