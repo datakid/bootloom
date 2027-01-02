@@ -2,6 +2,8 @@
 
 Status: the owner approved starting this work on 2026-12-30. No independent design review has happened. Physical writing is not implemented and stays disabled. Stage 1 is in `crates/core/src/flash.rs` with tests in `crates/core/tests/flash.rs`; nothing in the app or CLI calls it, and nothing implements its `Medium` trait for a device.
 
+Stage 2 has begun in `crates/broker` (Linux): it reads disk facts from `/sys` and `/proc`, applies the refusal rules to the opened device, and refuses to write anything except a QEMU virtual disk inside a QEMU machine. It is not shipped in downloads. Still to do: a virtual-machine write and boot test, unmounting, the narrow plan-only interface, and Windows.
+
 ## First operation
 
 Write one verified hybrid ISO to one removable USB disk, then read it back. No partitioning, formatting or bootloader editing. Ventoy installation is a later, separate operation.

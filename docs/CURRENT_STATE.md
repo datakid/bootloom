@@ -47,3 +47,4 @@ License: GPL-3.0-only. Disk writing: owner approved starting on 2026-12-30; desi
 
 Copy speed: the owner found a USB copy far too slow. alpha.8 reserves the file size on Windows, writes 4 MiB chunks alongside hashing and makes read-back optional. Not yet measured on a USB stick.
 Disk writing stage 1: refusal rules, five-minute plan, typed confirmation, padded write and read-back with fault tests, in memory only.
+Disk writing stage 2 (partial): Linux device facts and refusals in `crates/broker`; writes are limited to QEMU virtual hardware. Not yet run in a virtual machine.

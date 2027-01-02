@@ -25,6 +25,13 @@ jobs:
       - run: cargo run --locked --release -p bootloom-cli -- devices > inventory.json
       - if: runner.os == 'Linux'
         run: sudo scripts/test-full-disk.sh target/release/bootloom-cli
+      - if: runner.os == 'Linux'
+        run: |
+          truncate -s 20M image.iso
+          printf '\125\252' | dd of=image.iso bs=1 seek=510 conv=notrunc status=none
+          disk=/dev/$(lsblk -ndo PKNAME "$(findmnt -no SOURCE /)")
+          if sudo target/release/bootloom-broker --dry-run image.iso "$disk" 2> refusal; then exit 1; fi
+          grep -q '^Refused:.*system' refusal
       - shell: bash
         run: scripts/measure.sh target/release/bootloom-cli
       - shell: bash

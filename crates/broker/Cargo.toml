@@ -1,0 +1,16 @@
+[package]
+name = "bootloom-broker"
+license.workspace = true
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+bootloom-core.workspace = true
+rustix = { version = "1", features = ["fs"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+tempfile = "3"

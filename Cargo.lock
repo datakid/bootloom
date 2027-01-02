@@ -449,6 +449,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "bootloom-broker"
+version = "0.5.0-alpha.8"
+dependencies = [
+ "bootloom-core",
+ "rustix 1.1.7",
+ "tempfile",
+]
+
+[[package]]
 name = "bootloom-cli"
 version = "0.5.0-alpha.8"
 dependencies = [

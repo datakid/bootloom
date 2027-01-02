@@ -118,6 +118,10 @@ Linux needs `libxkbcommon-dev libwayland-dev pkg-config`, util-linux `lsblk` and
 
 Everything ran on x86-64 virtual machines. ARM and real hardware are untested.
 
+## Disk writing (not available)
+
+Bootloom cannot write a disk image to a stick yet. Development has started under the [design](docs/DISK_WRITE_DESIGN.md): `crates/broker` is a Linux test tool that is not in any download and only writes QEMU virtual disks.
+
 ## Testing on Windows
 
 See [docs/TESTING-WINDOWS.md](docs/TESTING-WINDOWS.md). The Windows download includes the test script.
